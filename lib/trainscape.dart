@@ -33,18 +33,6 @@ const String trainscapeName = "Trainscape";
 
 // ────────────────────────────── constants ──────────────────────────────
 
-/// yellow-orange, cyan, red-magenta, very dark grey, white. Sage was in here
-/// too and came out again: against the others it was too indistinct to tell an
-/// item by. The light one is white rather than the pale grey it had to be back
-/// when items were laid on white — everything an item sits on is a shade of
-/// grey now, so it can go all the way and be the brightest thing in the row.
-const defaultItemColors = [
-  Color(0xFFF0ca40), // yellow-orange
-  Color(0xff39B6E3), // cyan
-  Color(0xfff05979), // red-magenta
-  Color(0xFF434343), // very dark grey
-  Color(0xFFFFFFFF), // white
-];
 const sage = Color(0xFF9CAF88); // the progress-pie color
 const bloodRed = Color(0xFF7A0C0C); // eudaimonia's heart
 const playerNames = ['Rudy', 'Noel', 'Geno', 'Lenny', 'Carter'];
@@ -63,9 +51,9 @@ const edgeGrey = Color(0xFFebebeb);
 /// lifted clear of the ground and contrast pulled *in* rather than mirrored. So
 /// the two are written out independently.
 ///
-/// Item colours are deliberately not in here: an item is known by its colour,
-/// and a thing that changes colour isn't recognisable.
 class const Palette({
+  required final List<Color> itemColors,
+
   /// what the world is drawn on; everything that has to recede is mixed
   /// towards this rather than made transparent
   required final Color ground,
@@ -144,6 +132,11 @@ class const Palette({
   required final double lozengeTintp,
   required final double lozengeSaturation,
 }) {
+  Color itemColor(Color color) {
+    final index = lightPalette.itemColors.indexOf(color);
+    return index < 0 ? color : itemColors[index];
+  }
+
   /// Which side this scheme is on. Almost nothing needs to ask — the point of
   /// a palette is that its colours are already the right way round — but a mark
   /// that means something in absolute terms does: a clock face is pale before
@@ -154,6 +147,13 @@ class const Palette({
 }
 
 const lightPalette = Palette(
+  itemColors: [
+    Color(0xFFF0CA40),
+    Color(0xFF39B6E3),
+    Color(0xFFF05979),
+    Color(0xFF434343),
+    Color(0xFFF0F0F0),
+  ],
   ground: Colors.white,
   // off white, like the lozenges: a white item icon has to have something to
   // be seen against, and slots and chips are full of item icons
@@ -184,6 +184,13 @@ const lightPalette = Palette(
 /// and that trick doesn't survive the dark. Ink stops short of white for the
 /// same reason black87 stops short of black over there.
 const darkPalette = Palette(
+  itemColors: [
+    Color(0xFFD6B957),
+    Color(0xFF68B5CF),
+    Color(0xFFD8798E),
+    Color(0xFF737373),
+    Color(0xFFF8F8F8),
+  ],
   ground: Color(0xFF15181B),
   surface: Color(0xFF262B30),
   panel: Color(0xFF1C2024),
@@ -964,7 +971,7 @@ class Parameters({
 
   /// The level being played and tuned. Started as a straight copy of
   /// [urLevel] — which is the point of urLevel: this one is free to move.
-  /// Unlike urLevel it's allowed to name live things ([defaultItemColors],
+  /// Unlike urLevel it's allowed to name live things ([lightPalette.itemColors],
   /// [levelOneTraders]), since it isn't holding anything still.
   static Parameters levelOne(int seed) {
     const tierCount = [13, 10, 4];
@@ -986,7 +993,7 @@ class Parameters({
       pointRemovalProb: 0.14,
       middleNodeProb: 0.11,
       splitNodeMinDistance: 1.2,
-      itemColors: defaultItemColors,
+      itemColors: lightPalette.itemColors,
       tierCount: tierCount,
       traderGeneratorsPerTier: levelOneTraders(tierCount.length),
       iconNestingp: 0.6,
@@ -1061,7 +1068,7 @@ class Parameters({
   /// trainscape_first_ever_level.json is `urLevel(1)`, saved mid-play out of a
   /// real session.
   ///
-  /// Nothing in here reads a live list ([defaultItemColors],
+  /// Nothing in here reads a live list ([lightPalette.itemColors],
   /// [levelOneTraders]): a snapshot that follows the things it's a snapshot of
   /// isn't one, so the colours are written out and the generators have their
   /// own frozen copy in [urTraders].
@@ -1404,15 +1411,22 @@ void paintItemIcon(
   ItemIcon i,
   Rect rect, {
   bool outlineOn = false,
+  Palette palette = lightPalette,
 }) {
   switch (i) {
     case BasicIcon b:
-      _paintBasicShape(canvas, b.shape, b.color, rect, outlineOn);
+      _paintBasicShape(
+        canvas,
+        b.shape,
+        palette.itemColor(b.color),
+        rect,
+        outlineOn,
+      );
     case NestingIcon n:
       _paintBasicShape(
         canvas,
         n.container.shape,
-        n.container.color,
+        palette.itemColor(n.container.color),
         rect,
         outlineOn,
       );
@@ -1422,6 +1436,7 @@ void paintItemIcon(
         n.dims,
         n.children,
         containerColor: n.container.color,
+        palette: palette,
       );
     case RootGridIcon r:
       // letterbox an aspect-correct grid into the (square) icon box
@@ -1438,7 +1453,7 @@ void paintItemIcon(
               width: rect.height * aspect,
               height: rect.height,
             );
-      _paintPlacements(canvas, grid, r.dims, r.children);
+      _paintPlacements(canvas, grid, r.dims, r.children, palette: palette);
     case HeartIcon _:
       _paintHeart(canvas, rect);
   }
@@ -1501,6 +1516,7 @@ void _paintPlacements(
   Coord dims,
   List<IconPlacement> children, {
   Color? containerColor,
+  required Palette palette,
 }) {
   final cw = grid.width / dims.x, ch = grid.height / dims.y;
   for (final pl in children) {
@@ -1524,10 +1540,11 @@ void _paintPlacements(
         pl.icon,
         Rect.fromCenter(center: r.center, width: r.height, height: r.width),
         outlineOn: outline,
+        palette: palette,
       );
       canvas.restore();
     } else {
-      paintItemIcon(canvas, pl.icon, r, outlineOn: outline);
+      paintItemIcon(canvas, pl.icon, r, outlineOn: outline, palette: palette);
     }
   }
 }
@@ -2077,7 +2094,7 @@ class const ItemWidget(
   super.key,
   final double size = 13,
   final bool outlineOn = false,
-}) extends StatelessWidget {
+}) extends SignalWidget {
   @override
   Widget build(BuildContext context) {
     // grow past the requested size, up to maxIconGrowth, so that leaf shapes
@@ -2091,19 +2108,27 @@ class const ItemWidget(
     );
     return CustomPaint(
       size: iconBox(item.icon, rendered),
-      painter: ItemIconPainter(item.icon, outlineOn),
+      painter: ItemIconPainter(item.icon, outlineOn, paletteSignal.value),
     );
   }
 }
 
-class ItemIconPainter(final ItemIcon icon, [final bool outlineOn = false])
-    extends CustomPainter {
+class ItemIconPainter(
+  final ItemIcon icon, [
+  final bool outlineOn = false,
+  final Palette palette = lightPalette,
+]) extends CustomPainter {
   @override
-  void paint(Canvas canvas, Size size) =>
-      paintItemIcon(canvas, icon, Offset.zero & size, outlineOn: outlineOn);
+  void paint(Canvas canvas, Size size) => paintItemIcon(
+    canvas,
+    icon,
+    Offset.zero & size,
+    outlineOn: outlineOn,
+    palette: palette,
+  );
   @override
   bool shouldRepaint(ItemIconPainter old) =>
-      old.icon != icon || old.outlineOn != outlineOn;
+      old.icon != icon || old.outlineOn != outlineOn || old.palette != palette;
 }
 
 // ────────────────────────────── trader generation ──────────────────────────────
@@ -7300,18 +7325,20 @@ Widget _dialStepButton(Game game, bool forward) {
     button: true,
     enabled: target != null,
     label: forward ? 'Redo' : 'Undo',
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        final next = dialStepTarget(game, forward);
-        if (next != null) game.seekTo(next, ClockPush.replay);
-      },
-      child: Center(
-        child: Icon(
-          forward ? Icons.redo : Icons.undo,
-          size: _dialStepIconSize,
-          color: paletteSignal.value.ink.withValues(
-            alpha: target == null ? 0.25 : 1,
+    child: ClipOval(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          final next = dialStepTarget(game, forward);
+          if (next != null) game.seekTo(next, ClockPush.replay);
+        },
+        child: Center(
+          child: Icon(
+            forward ? Icons.redo : Icons.undo,
+            size: _dialStepIconSize,
+            color: paletteSignal.value.ink.withValues(
+              alpha: target == null ? 0.25 : 1,
+            ),
           ),
         ),
       ),
@@ -8229,6 +8256,13 @@ class _TrainscapeScreenState extends State<TrainscapeScreen>
                           final dialFace =
                               min(mapBox.maxWidth, mapBox.maxHeight) *
                               dialFaceSpan;
+                          final dialCenterOffset = dialFace / 2 + dialPadding;
+                          final dialStepRadius =
+                              dialWheelRadius(dialFace) +
+                              dialPadding +
+                              _dialStepIconSize / 2;
+                          final dialStepOffAngle =
+                              (_dialStepTouchSize / 2) / dialStepRadius;
                           return Stack(
                             children: [
                               Positioned.fill(
@@ -8252,6 +8286,27 @@ class _TrainscapeScreenState extends State<TrainscapeScreen>
                                 bottom: mapButtonInset - mapButtonTouch,
                                 child: _pauseButton(),
                               ),
+                              for (final (forward, angle) in [
+                                (false, _dialStartAngle + dialStepOffAngle),
+                                (true, _dialStartAngle - dialStepOffAngle),
+                              ])
+                                Positioned(
+                                  left:
+                                      dialCenterOffset +
+                                      dialStepRadius * cos(angle) -
+                                      _dialStepTouchSize / 2,
+                                  bottom:
+                                      dialCenterOffset +
+                                      dialStepRadius * sin(angle) -
+                                      _dialStepTouchSize / 2,
+                                  width: _dialStepTouchSize,
+                                  height: _dialStepTouchSize,
+                                  child: ValueListenableBuilder(
+                                    valueListenable: _frame,
+                                    builder: (context, _, _) =>
+                                        _dialStepButton(game, forward),
+                                  ),
+                                ),
                               // hard into the corner: the wheel drawn round it
                               // runs off the bottom and both sides, which is the
                               // point of it — see [TimeDial]
@@ -8274,33 +8329,6 @@ class _TrainscapeScreenState extends State<TrainscapeScreen>
                                   faceSize: dialFace,
                                 ),
                               ),
-                              for (final (forward, angle) in [
-                                (false, -_dialStartAngle),
-                                (true, _dialStartAngle),
-                              ])
-                                Positioned(
-                                  left:
-                                      dialFace / 2 +
-                                      dialPadding +
-                                      (dialWheelRadius(dialFace) +
-                                              _dialStepIconSize / 2) *
-                                          cos(angle) -
-                                      _dialStepTouchSize / 2,
-                                  bottom:
-                                      dialFace / 2 +
-                                      dialPadding -
-                                      (dialWheelRadius(dialFace) +
-                                              _dialStepIconSize / 2) *
-                                          sin(angle) -
-                                      _dialStepTouchSize / 2,
-                                  width: _dialStepTouchSize,
-                                  height: _dialStepTouchSize,
-                                  child: ValueListenableBuilder(
-                                    valueListenable: _frame,
-                                    builder: (context, _, _) =>
-                                        _dialStepButton(game, forward),
-                                  ),
-                                ),
                               Positioned.fill(child: _announcement()),
                             ],
                           );

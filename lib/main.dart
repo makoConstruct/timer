@@ -35,7 +35,7 @@ import 'package:makos_timer/boring.dart';
 import 'package:makos_timer/boring.dart' as boring;
 import 'package:makos_timer/crank_game.dart';
 import 'package:makos_timer/trainscape.dart'
-    show TrainscapeLevelScreen, trainscapeName;
+    show TrainscapeLevelScreen, trainscapeName, unlockAllTrainscapeMenus;
 // import 'package:makos_timer/journeying_game.dart';
 import 'package:makos_timer/database.dart';
 import 'package:makos_timer/size_reporter.dart';
@@ -81,6 +81,8 @@ Future<void> torchDatabase(TheDatabase db) async {
 // }
 
 final sharedDriftIsolateName = "sharedDrift";
+
+const bool debugging = true;
 
 const databaseName = 'mako_timer_db';
 
@@ -7839,7 +7841,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     //   horizontal: 16.0,
     //   vertical: 8.0,
     // );
-    final listItemPadding = null;
+    final EdgeInsetsGeometry? listItemPadding = null;
 
     const sectionHeadingHeight = 38.0;
 
@@ -8524,8 +8526,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
 
-                    // if (!completedSetup) ...[
-                    if (true) ...[setupTile],
+                    if (debugging) ...[
+                      setupTile,
+                      SignalBuilder(
+                        builder: (context) => RoundedCheckboxListTile(
+                          title: settingTitle('Unlock all Trainscape suites'),
+                          value: unlockAllTrainscapeMenus.value,
+                          onChanged: (value) {
+                            unlockAllTrainscapeMenus.value = value ?? false;
+                          },
+                          contentPadding: listItemPadding,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

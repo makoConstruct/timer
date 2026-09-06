@@ -361,9 +361,10 @@ Terminus
 		But you aren't an abyssal thing, yet.
 		The sooner you accept that your shore is soon to shatter and sink, the lesser the compromise you will need to enact.
 		Your vision is going to need to improve. We know that it is inhuman to see like us, but we don't believe there is any place of lesser compromise than ours. You don't believe us, yet? You don't have much time.
+add a version of each of the item colors for dark mode
 --
-
-redo fjelniurn as a hand-editable replica of a fresh generation from known way.
+<todo fix generation parameters>
+redo fjelniurn as a hand-editable replica of the first level from "known way". Rename to "map".
 
 
 Add the ability to carry other players piggyback.

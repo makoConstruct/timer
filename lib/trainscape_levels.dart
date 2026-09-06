@@ -1,5 +1,7 @@
 part of 'trainscape.dart';
 
+final unlockAllTrainscapeMenus = signal(false);
+
 class TrainscapeLevel {
   const TrainscapeLevel({
     required this.id,
@@ -289,8 +291,11 @@ class _TrainscapeLevelScreenState extends State<TrainscapeLevelScreen> {
         body: SignalBuilder(
           builder: (context) {
             final progress = _progress();
+            final unlockAll = unlockAllTrainscapeMenus.value;
             final sections = trainscapeLevels.sections.indexed
-                .where((entry) => _isSectionUnlocked(entry.$1, progress))
+                .where(
+                  (entry) => unlockAll || _isSectionUnlocked(entry.$1, progress),
+                )
                 .map((entry) => entry.$2)
                 .toList();
             final savedLevels = _savedLevels.value;
