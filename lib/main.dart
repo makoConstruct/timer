@@ -5982,6 +5982,8 @@ class TimerScreenState extends State<TimerScreen>
       },
     );
 
+    final dark = theme.brightness == Brightness.dark;
+
     // the lower part of the screen
     final buttonSize = Size(buttonSpan, buttonSpan);
     // this code is supposed to nudge things over a little to be perfectly centered if stuff is very close to being centered.
@@ -6239,15 +6241,6 @@ class TimerScreenState extends State<TimerScreen>
         rect: controlGridBound(innerPaletteAnchor + Offset(0, 0), Size(1, 1)),
         child: specialTimerCreateButton,
       ),
-      // Positioned.fromRect(
-      //     rect: positionAt(outerPaletteAnchor, Size(1, 1)),
-      //     child: backspaceButton),
-      // Positioned.fromRect(
-      //     rect: controlGridBound(innerPaletteAnchor + Offset(0, 1), Size(1, 1)),
-      //     child: pinButton),
-      // Positioned.fromRect(
-      //     rect: controlGridBound(innerPaletteAnchor + Offset(0, 1), Size(1, 1)),
-      //     child: createStopwatchButton),
       Positioned.fromRect(
         rect: controlGridBound(innerPaletteAnchor + Offset(0, 1), Size(1, 1)),
         child: configButton,
@@ -6407,18 +6400,20 @@ class TimerScreenState extends State<TimerScreen>
     return nesting(
       [
         (child) => AnimoveFrame(child: child),
-        (child) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            systemNavigationBarContrastEnforced: false,
-            systemNavigationBarDividerColor: mt.lowestBackColor.withAlpha(0),
-            systemNavigationBarColor: mt.lowestBackColor.withAlpha(0),
-            systemNavigationBarIconBrightness:
-                theme.brightness == Brightness.dark
-                ? Brightness.light
-                : Brightness.dark,
-          ),
-          child: child,
-        ),
+        (child) {
+          final dark = theme.brightness == Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              systemNavigationBarContrastEnforced: false,
+              systemNavigationBarDividerColor: mt.lowestBackColor.withAlpha(0),
+              systemNavigationBarColor: mt.lowestBackColor.withAlpha(0),
+              systemNavigationBarIconBrightness: dark
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
+            child: child,
+          );
+        },
         (child) => Scaffold(
           backgroundColor: mt.lowestBackColor,
           resizeToAvoidBottomInset: false,
@@ -7035,7 +7030,7 @@ class DragActionRingController({
         radialActivatorFunctions.length == radialActivatorIcons.length,
         'DragActionRingController: radialActivatorFunctions and radialActivatorIcons should have the same length',
       );
-  static const dragActionActivationThresholdThumbs = 0.2;
+  static const dragActionActivationThresholdThumbs = 0.165;
 
   /// -1 means nothing is selected, number means item has been selected, null means dismissed
   late final Signal<int?> _dragEvents = Signal(
@@ -8819,7 +8814,7 @@ class const ThankAuthorScreen({super.key, final GlobalKey? iconKey})
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'The audience for this app is large. Even a small payment in total would enable the author to go on to create much more ambitious projects.',
+                        "Love leads to action. (you'll be able to pay for the app here at some point. But not you personally. You're a tester, and I wont let testers/early adopters pay. You may only pay through spreading the word.)",
                         style: theme.textTheme.bodyLarge,
                       ),
                       if (paymentDue) ...[

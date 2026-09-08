@@ -1,10 +1,10 @@
 It's just a timer app, but it is the best timer app.
 
-- In most timer apps, it takes about 6 keypresses to make a new timer and start it. Here, it takes just 1 or 2.
+- It only takes one or two keypresses to create and launch a new timer. This is a 3x improvement over any of the competitors.
 
 - It's designed to be comfortably usable one-handed. Everything interactive sits at the bottom half of the phone.
 
-- In most apps, alarms will keep sounding until the user gets their phone out and interacts with the app. For many users, that's just an inconvenience, so we make it optional. Our alarms ring once and then shut up, by default.
+- No interaction is required to dismiss or clean up a timer after it's gone off. In most apps, alarms will keep sounding until the user gets their phone out and interacts with the app. For many users, that's just an inconvenience, so we make it optional. Our alarms ring once and then shut up. Deletion of old timers happens when new timers are created, but you can pin timers or disable this if you wish to.
 
 - The timers are visually compact and color-coded, so you can easily find and reuse the timers you'll need often.
 
@@ -14,9 +14,11 @@ It also has a special feature called "timercules". Timercules are composite time
 
 And of course, we do have stopwatches.
 
-It's also just beautiful. There are no superfluous details. Every change animates smoothly, for visual clarity.
+It comes with two odd games bundled with it as easter eggs, which are each about time. One is very simple, and the other is very complex. Theyre both quite unique.
 
-It's available on both android and ios, right now. It's free to try.
+It's also just beautiful. Every event within the app animates smoothly, for visual clarity.
+
+It's available on both android and ios, right now. It's free to try and 3.50 to keep, and we think you'll want to keep it.
 
 <div class="stores">
   <a href="https://apps.apple.com/app/makos-timer/id000000000"><img src="badges/app-store.svg" alt="Download on the App Store"></a>

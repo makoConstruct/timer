@@ -514,19 +514,8 @@ final trainscapeLevels = TrainscapeLevelCatalog([
       ),
     ],
   ),
-  TrainscapeSection(
-    name: 'Suite 2',
-    levelsRequiredToWin: 1,
-    levels: [
-      TrainscapeLevel(
-        id: 'fjelniurn',
-        name: 'fjelniurn',
-        build: _fjelniurnLevel,
-      ),
-    ],
-  ),
   const TrainscapeSection(
-    name: 'Suite 3',
+    name: 'Suite 2',
     levelsRequiredToWin: 2,
     worlds: TrainscapeWorlds('known-way', 'known way (world)', 31000, [
       [2, 3, 2],
@@ -535,7 +524,7 @@ final trainscapeLevels = TrainscapeLevelCatalog([
     ]),
   ),
   const TrainscapeSection(
-    name: 'Suite 4',
+    name: 'Suite 3',
     levelsRequiredToWin: 2,
     worlds: TrainscapeWorlds(
       'alternate-way',
@@ -545,7 +534,7 @@ final trainscapeLevels = TrainscapeLevelCatalog([
     ),
   ),
   const TrainscapeSection(
-    name: 'Suite 5',
+    name: 'Suite 4',
     levelsRequiredToWin: 2,
     worlds: TrainscapeWorlds('true-way', 'true way (world)', 51000, [
       [13, 10, 6, 4],
@@ -784,10 +773,6 @@ Game _timeLevel(int hearts) {
   l.facility(ring[2], LandingStation());
   return l.finish(ring.first);
 }
-
-Game _fjelniurnLevel() => generateLevel(
-  _scenarioParameters(hearts: 3, timeLimit: 3 * gameDay, seed: 24763),
-);
 
 class _HabitatScreen extends StatelessWidget {
   const _HabitatScreen(this.text);
