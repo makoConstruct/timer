@@ -185,6 +185,12 @@ Future<void> initializeDatabase() async {
       debugLabel: "pad landscape",
     ),
     Mobj.getOrCreate(
+      systemTimerFontID,
+      type: BoolType(),
+      initial: () => false,
+      debugLabel: "system timer font",
+    ),
+    Mobj.getOrCreate(
       liquidGlassOnID,
       type: BoolType(),
       initial: () => Platform.isIOS || Platform.isMacOS,
@@ -2737,6 +2743,8 @@ class TimerState extends TimerBaseState<Timer> {
     final theme = Theme.of(context);
     final mt = OurThemeData.fromTheme(theme);
     final moveTextWhenUp = 0.1;
+    final systemFont =
+        Mobj.getAlreadyLoaded(systemTimerFontID, BoolType()).value ?? false;
     final clockRadius = timerWidgetRadius.value;
     final outerBackground = mt.timerculeHighlightBackground(0);
     final depth = this.depth.value;
@@ -2833,6 +2841,7 @@ class TimerState extends TimerBaseState<Timer> {
       int? centiseconds,
       bool withTimeLevel = false,
       bool isNegative = false,
+      bool bold = false,
     }) {
       // adds a second invisible but laid-out copy of the text, underneath the top text, so that if the width of the numerals changes the width of the timer doesn't. We assume that 0 is the widest digit, because it was on mako's machine. If this fails to hold, we can precalculate which is the widest digit.
       Widget fmt(List<int> ds, int? cs, {bool maybeWithTimeLevel = false}) {
@@ -2844,6 +2853,12 @@ class TimerState extends TimerBaseState<Timer> {
           );
         }
         final base = boring.formatTime(ds);
+        if (systemFont) {
+          return Text(
+            cs == null ? base : '$base.${cs.toString().padLeft(2, '0')}',
+            overflow: TextOverflow.clip,
+          );
+        }
         return BandCenteredText(
           cs == null ? base : '$base.${cs.toString().padLeft(2, '0')}',
           band: InkBand.digits,
@@ -2851,28 +2866,33 @@ class TimerState extends TimerBaseState<Timer> {
         );
       }
 
-      return Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Opacity(
-            opacity: 0,
-            child: fmt(
-              withDigitsReplacedWith(digits, 0),
-              centiseconds != null ? 0 : null,
-            ),
-          ),
-          fmt(digits, centiseconds, maybeWithTimeLevel: true),
-          if (isNegative)
-            Positioned.fill(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FractionalTranslation(
-                  translation: const Offset(-1, 0),
-                  child: Text('-'),
-                ),
+      return DefaultTextStyle.merge(
+        style: TextStyle(
+          fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Opacity(
+              opacity: 0,
+              child: fmt(
+                withDigitsReplacedWith(digits, 0),
+                centiseconds != null ? 0 : null,
               ),
             ),
-        ],
+            fmt(digits, centiseconds, maybeWithTimeLevel: true),
+            if (isNegative)
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionalTranslation(
+                    translation: const Offset(-1, 0),
+                    child: Text('-'),
+                  ),
+                ),
+              ),
+          ],
+        ),
       );
     }
 
@@ -2893,7 +2913,11 @@ class TimerState extends TimerBaseState<Timer> {
               Transform.scale(
                 alignment: Alignment.bottomLeft,
                 scale: lerp(0.63, 1, v),
-                child: timeText(timeDigits, isNegative: timeIsNegative),
+                child: timeText(
+                  timeDigits,
+                  isNegative: timeIsNegative,
+                  bold: true,
+                ),
               ),
               Transform.scale(
                 alignment: Alignment.topLeft,
@@ -2914,13 +2938,25 @@ class TimerState extends TimerBaseState<Timer> {
     );
 
     Widget titledTextPart() {
+      // TextField doesn't inherit DefaultTextStyle, so the same style has to be
+      // passed to it explicitly or the title changes font while being edited.
+      final titleStyle = TextStyle(
+        color: theme.colorScheme.onSurface,
+        height: systemFont ? 1.24 : 0.71,
+        fontFamily: systemFont
+            ? theme.textTheme.bodyMedium!.fontFamily
+            : 'Dongle',
+        fontSize: systemFont ? 14 : 26,
+        leadingDistribution: TextLeadingDistribution.even,
+      );
       final Widget titleWidget = DefaultTextStyle.merge(
-        style: TextStyle(fontSize: 26),
+        style: titleStyle,
         child: _titleEditMode
             ? IntrinsicWidth(
                 child: TextField(
                   focusNode: _titleFocusNode,
                   controller: _titleController,
+                  style: titleStyle,
                   decoration: InputDecoration.collapsed(
                     hintText: 'description',
                   ),
@@ -2940,13 +2976,14 @@ class TimerState extends TimerBaseState<Timer> {
             TimerKind.timer => Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                timeText(timeDigits, isNegative: timeIsNegative),
+                timeText(timeDigits, isNegative: timeIsNegative, bold: true),
                 Text('/'),
                 timeText(durationDigits, withTimeLevel: showingTimeLevels),
               ],
             ),
             TimerKind.stopwatch => timeText(
               timeDigits,
+              bold: true,
               centiseconds: ((dt % 1) * 100).toInt(),
               isNegative: timeIsNegative,
               withTimeLevel: true,
@@ -2960,9 +2997,11 @@ class TimerState extends TimerBaseState<Timer> {
     final Widget textPart = ignoreVerticalHeight(
       DefaultTextStyle.merge(
         style: TextStyle(
-          height: 0.71,
-          fontSize: 35,
-          fontFamily: 'Dongle',
+          height: systemFont ? 1.24 : 0.71,
+          fontSize: systemFont ? 18 : 35,
+          fontFamily: systemFont
+              ? theme.textTheme.bodyMedium!.fontFamily
+              : 'Dongle',
           leadingDistribution: TextLeadingDistribution.even,
         ),
         child: (d.title != null || _titleEditMode)
@@ -2971,6 +3010,7 @@ class TimerState extends TimerBaseState<Timer> {
                 TimerKind.timer => animatedTextPartForTimer,
                 TimerKind.stopwatch => timeText(
                   timeDigits,
+                  bold: true,
                   centiseconds: ((dt % 1) * 100).toInt(),
                   isNegative: timeIsNegative,
                   withTimeLevel: showingTimeLevels,
@@ -3189,13 +3229,17 @@ class TimerculeState extends TimerBaseState<Timercule> {
     final mt = OurThemeData.fromContext(context);
     final backgroundColor = mt.timerculeHighlightBackground(depth);
     final cornerRadius = mt.timerculeBackingCornerRadius;
+    final systemFont =
+        Mobj.getAlreadyLoaded(systemTimerFontID, BoolType()).value ?? false;
     Widget? titleWidget;
     if (d.title != null || _titleEditMode) {
       final titleStyle = TextStyle(
         color: theme.colorScheme.onSurface,
-        height: 0.71,
-        fontFamily: 'Dongle',
-        fontSize: 26,
+        height: systemFont ? 1.24 : 0.71,
+        fontFamily: systemFont
+            ? theme.textTheme.bodyMedium!.fontFamily
+            : 'Dongle',
+        fontSize: systemFont ? 15 : 26,
       );
       titleWidget = Padding(
         padding: const EdgeInsets.all(timerGap / 2),
@@ -3590,12 +3634,12 @@ void pausePlaySelected(TimerScreenState tss) {
 final List<Function(TimerScreenState)> numericRadialActivatorFunctions = [
   (tss) {
     final dagc = Mobj.getAlreadyLoaded(usedDragActionRecordID, IntType());
-    dagc.value = dagc.peek()! | 1;
+    dagc.value = dagc.peek()! + 1;
     pausePlaySelected(tss);
   },
   (tss) {
     final dagc = Mobj.getAlreadyLoaded(usedDragActionRecordID, IntType());
-    dagc.value = dagc.peek()! | 2;
+    dagc.value = dagc.peek()! + 1;
     tss.numeralPressed([0, 0]);
     pausePlaySelected(tss);
   },
@@ -4863,7 +4907,7 @@ class TimerScreenState extends State<TimerScreen>
   // emits whenever a drag action ring is created, so that older ones can disable themselves
   late final ChangeNotifier onNewNumeralDragActionRing = ChangeNotifier();
   late final Signal<int> hintSequence = Signal(0);
-  late final Computed<bool> hasntDoneBothDragActionsHint;
+  late final Computed<bool> hasntDoneFourDragCreationsHint;
   late final Computed<bool> hasntUsedMenuTwiceHint;
   late final Computed<bool> shouldShowPaymentHint = Computed(() {
     final uses = Mobj.getAlreadyLoaded(realishTimerUsesID, IntType()).value!;
@@ -4879,9 +4923,9 @@ class TimerScreenState extends State<TimerScreen>
       (id) => Mobj.getAlreadyLoaded(id, TimerDataType()).peek()!.isComposite,
     ),
   );
-  late final Computed<bool> hasntDoneBothDragActions = Computed(() {
+  late final Computed<bool> hasntDoneFourDragCreations = Computed(() {
     final dagc = Mobj.getAlreadyLoaded(usedDragActionRecordID, IntType());
-    return (dagc.value! & 3) != 3;
+    return dagc.value! < 4;
   }, options: ComputedOptions(autoDispose: true));
   late final Computed<bool> hasntUsedMenuTwice = Computed(() {
     return Mobj.getAlreadyLoaded(usedMenuCountID, IntType()).value! < 2;
@@ -5150,11 +5194,11 @@ class TimerScreenState extends State<TimerScreen>
 
     timersScroller.addListener(_updateNumeralBackshadow);
 
-    hasntDoneBothDragActionsHint = addToSequence(
+    hasntDoneFourDragCreationsHint = addToSequence(
       hintSequence,
       cleanups,
       0,
-      hasntDoneBothDragActions,
+      hasntDoneFourDragCreations,
     );
     hasntUsedMenuTwiceHint = addToSequence(
       hintSequence,
@@ -6333,7 +6377,7 @@ class TimerScreenState extends State<TimerScreen>
             builder: (context) {
               final dir = isRightHanded ? "left" : "right";
               return HintToast(
-                showCondition: hasntDoneBothDragActionsHint,
+                showCondition: hasntDoneFourDragCreationsHint,
                 message:
                     """when you press a number, you can drag up or to the $dir. this will activate the new timer. (dragging $dir adds a pair of zeroes to it before activating it.)""",
               );
@@ -7347,7 +7391,7 @@ class const TimersButton({
   final Function(Offset globalPosition)? onPanUpdate,
   final Function()? onPanEnd,
   final Animation<double>? dialBloomAnimation,
-}) extends StatefulWidget {
+}) extends SignalStatefulWidget {
   @override
   State<TimersButton> createState() => TimersButtonState();
 }
@@ -7357,6 +7401,15 @@ class TimersButtonState extends State<TimersButton> {
   Widget build(BuildContext context) {
     ThemeData theme = Theme.of(context);
     final buttonSpan = 0.7 * Thumbspan.of(context);
+    final systemFont =
+        Mobj.getAlreadyLoaded(systemTimerFontID, BoolType()).value ?? false;
+    final numeralStyle = controlPadNumeralTextStyle.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontFamily: systemFont
+          ? theme.textTheme.bodyMedium!.fontFamily
+          : 'Dongle',
+      fontSize: systemFont ? 22 : 40,
+    );
 
     return nesting(
       [
@@ -7413,13 +7466,13 @@ class TimersButtonState extends State<TimersButton> {
               // the button shrinks below it, then scales the glyph down to fit.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: BandCenteredText(
-                  widget.label as String,
-                  band: InkBand.digits,
-                  style: controlPadNumeralTextStyle.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                child: systemFont
+                    ? Text(widget.label as String, style: numeralStyle)
+                    : BandCenteredText(
+                        widget.label as String,
+                        band: InkBand.digits,
+                        style: numeralStyle,
+                      ),
               ),
             );
           } else {
@@ -8157,6 +8210,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     SignalBuilder(
                       builder: (context) {
+                        final systemTimerFont = Mobj.getAlreadyLoaded(
+                          systemTimerFontID,
+                          BoolType(),
+                        );
+                        return RoundedCheckboxListTile(
+                          title: settingTitle('Bouncy font'),
+                          value: !(systemTimerFont.value ?? false),
+                          onChanged: (value) {
+                            systemTimerFont.value = !(value ?? false);
+                          },
+                          contentPadding: listItemPadding,
+                        );
+                      },
+                    ),
+                    SignalBuilder(
+                      builder: (context) {
                         final liquidGlassOnMobj = Mobj.getAlreadyLoaded(
                           liquidGlassOnID,
                           BoolType(),
@@ -8173,13 +8242,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: settingTitle(
                             asFlat ? 'Material Flat' : 'Liquid glass',
                           ),
-                          subtitle: settingSubtitle(
-                            asFlat
-                                ? 'use bold, flat, high contrast styling instead of liquid glass'
-                                : liquidGlassOn
-                                ? 'On: Liquid glass'
-                                : 'Off: Flat style',
-                          ),
+                          // subtitle: settingSubtitle(
+                          //   asFlat
+                          //       ? 'use bold, flat, high contrast styling instead of liquid glass'
+                          //       : liquidGlassOn
+                          //       ? 'On: Liquid glass'
+                          //       : 'Off: Flat style',
+                          // ),
                           value: asFlat ? !liquidGlassOn : liquidGlassOn,
                           onChanged: (value) {
                             liquidGlassOnMobj.value = asFlat && value != null
@@ -8214,10 +8283,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           BoolType(),
                         );
                         return RoundedCheckboxListTile(
-                          title: settingTitle('Liquid Birth Animation'),
-                          subtitle: settingSubtitle(
-                            'new timers emerge from the numeral pad (goofy, excessive)',
-                          ),
+                          title: settingTitle('Liquid Birth'),
+                          // subtitle: settingSubtitle(
+                          //   'new timers emerge from the numeral pad (goofy, excessive)',
+                          // ),
                           value: liquidBirthAnimationMobj.value ?? false,
                           onChanged: (value) {
                             liquidBirthAnimationMobj.value = value;

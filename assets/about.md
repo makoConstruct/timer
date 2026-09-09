@@ -1,4 +1,4 @@
-Hi I'm mako. I'm an interaction designer who cooks a lot. I'm from aotearoa new zealand, but I go on adventures from time to time whenever the loneliness becomes too much. This app was a very satisfying side-project, alas, it'll be my last side project for a while. My main project is R&Ding a better kind of web, and we need that more than ever.
+Hi I'm mako. I'm an interaction system designer who cooks a lot. I'm from Aotearoa new zealand, sometimes fly out for adventures when the loneliness gets to be too much. My main project is R&Ding a better web, better ways of using computers together, information habitats designed for human needs.
 
 My other output can be viewed here: [aboutmako.makopool.com](https://aboutmako.makopool.com)
 

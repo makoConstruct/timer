@@ -16,6 +16,7 @@ const MobjID selectedAudioID = 'baa10d03-aa7f-4cc6-bd58-0c62bdaa9757';
 const MobjID isRightHandedID = '14513b04-3cbc-478b-b982-a2a17a7aaf29';
 const MobjID padVerticallyAscendingID = 'add21433-a63f-4eec-9786-d1d5959d0dc3';
 const MobjID padLandscapeID = '4cffef06-1ec9-44b6-87d9-2f6ee5b1ce07';
+const MobjID systemTimerFontID = 'd6c37f84-9fa5-44ed-b1bd-c78055e43758';
 
 /// whether the liquid-glass rendering path is used for glass widgets (currently
 /// just the numeral drag-action ring). Defaults to true on iOS, false elsewhere;

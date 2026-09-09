@@ -8586,7 +8586,26 @@ class const ControlsPanel({
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  child: Wrap(spacing: 4, runSpacing: 4, children: v.actions),
+                  child: SignalBuilder(
+                    builder: (context) {
+                      final isRightHanded =
+                          Mobj.seekAlreadyLoaded(
+                            isRightHandedID,
+                            BoolType(),
+                          )?.value ??
+                          true;
+                      return Align(
+                        alignment: isRightHanded
+                            ? Alignment.topRight
+                            : Alignment.topLeft,
+                        child: PackedBox(
+                          gap: 4,
+                          rightAligned: isRightHanded,
+                          children: v.actions,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 6),

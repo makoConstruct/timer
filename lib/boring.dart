@@ -5461,6 +5461,7 @@ typedef _SkyRun = (double start, double end, double top);
   List<Size> sizes, {
   double gap = 0,
   bool rightAligned = false,
+  double maxWidth = double.infinity,
 }) {
   if (sizes.isEmpty) return (const [], Size.zero);
 
@@ -5494,6 +5495,7 @@ typedef _SkyRun = (double start, double end, double top);
   // Nothing narrower than the widest part is worth trying, or can even hold
   // it. A [Set] because the two families overlap heavily.
   final limits = <double>{
+    if (maxWidth.isFinite) max(widest, maxWidth + gap),
     widest,
     for (var k = 1; k <= boxes.length; k++) max(widest, totalWidth / k),
   };
@@ -5509,6 +5511,7 @@ typedef _SkyRun = (double start, double end, double top);
   // Ascending, and ties go to the incumbent, so the narrowest width that
   // achieves the best packing wins — the wider ones only had slack left over.
   for (final limit in limits.toList()..sort()) {
+    if (limit > max(widest, maxWidth + gap)) continue;
     final (offsets, packed) = _packInto(boxes, order, limit);
     final w = max(0.0, packed.width - gap), h = max(0.0, packed.height - gap);
     // the diagonal, squared — the root is monotonic, so it'd only cost time
@@ -5666,7 +5669,9 @@ class _RenderPackedBox({required this._gap, required this._rightAligned})
     for (var child = firstChild; child != null; child = childAfter(child)) {
       sizes.add(child.getDryLayout(inner));
     }
-    return constraints.constrain(packRects(sizes, gap: _gap).$2);
+    return constraints.constrain(
+      packRects(sizes, gap: _gap, maxWidth: constraints.maxWidth).$2,
+    );
   }
 
   @override
@@ -5681,6 +5686,7 @@ class _RenderPackedBox({required this._gap, required this._rightAligned})
       sizes,
       gap: _gap,
       rightAligned: _rightAligned,
+      maxWidth: constraints.maxWidth,
     );
     var i = 0;
     for (var child = firstChild; child != null; child = childAfter(child)) {

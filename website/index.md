@@ -18,7 +18,7 @@ It comes with two odd games bundled with it as easter eggs, which are each about
 
 It's also just beautiful. Every event within the app animates smoothly, for visual clarity.
 
-It's available on both android and ios, right now. It's free to try and 3.50 to keep, and we think you'll want to keep it.
+It's available on both android and ios, right now. It's free to try. If you want to keep it, we'll ask only 3.50.
 
 <div class="stores">
   <a href="https://apps.apple.com/app/makos-timer/id000000000"><img src="badges/app-store.svg" alt="Download on the App Store"></a>
