@@ -1,3 +1,5 @@
+# Mako's Timer: Timer of Time
+
 It's just a timer app, but it is the best timer app.
 
 - It only takes one or two keypresses to create and launch a new timer. This is a 3x ergonomic improvement over any other timer app.
@@ -20,8 +22,30 @@ It's also just beautiful. Every event within the app animates smoothly, for visu
 
 It's available on both android and ios, right now. It's free to try. If you decide to keep it (and we think you will) we'll ask for 3.50.
 
+<style>
+  .stores { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0 2.5rem; }
+  .stores img { height: 52px; width: auto; display: block; }
+  .android-text { display: none; font-size: 0.95rem; margin-top: -0.75rem; }
+  .apple .stores .play { display: none; }
+  .apple .android-text { display: block; }
+  dialog { max-width: 36rem; border: none; border-radius: 11px; padding: 1.5rem; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+  dialog button { margin-left: 0; margin-top: 1rem; padding: 0.4rem 1rem; }
+</style>
+<script>
+  // Apple-OS users (iOS or macOS, any browser) get the App Store badge only, with a text link to Android below.
+  (function () {
+    var ua = navigator.userAgent;
+    var uad = navigator.userAgentData;
+    var isApple =
+      /iPhone|iPad|iPod|Macintosh|Mac OS X/.test(ua) ||
+      (uad && uad.platform === 'macOS') ||
+      (navigator.platform && /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform));
+    if (isApple) document.documentElement.classList.add('apple');
+  })();
+</script>
 <div class="stores">
-  <a href="https://apps.apple.com/app/makos-timer/id000000000"><img src="badges/app-store.svg" alt="Download on the App Store"></a>
+  <a href="https://apps.apple.com/app/makos-timer/id000000000" onclick="event.preventDefault(); document.getElementById('apple_error').showModal()"><img src="badges/app-store.svg" alt="Download on the App Store"></a>
   <a class="play" href="https://play.google.com/store/apps/details?id=org.dreamshrine.makos_timer"><img src="badges/google-play.svg" alt="Get it on Google Play"></a>
 </div>
 <p class="android-text">An <a href="https://play.google.com/store/apps/details?id=org.dreamshrine.makos_timer">Android version</a> is also available.</p>

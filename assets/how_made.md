@@ -60,7 +60,7 @@ They're like streams, they have a current value and you can subscribe to them an
 
 If you take a signal and have it write its state to the database every time it changes, you have a persisted signal, and now you have an utterly minimal way of preserving app settings and memories between restarts.
 
-This was the first time in my life when I'd been truly satisfied with my medium. Instead of endlessly reworking *platform bullshit* and persnickety foot-shooting boilerplate, everything was ready, and made sense, I was able to just directly describe the features I wanted with utterly succinct code. I was happy. I enjoyed the work every day. Except when things went wrong on the lower layers and I would be plunged back into the platform bullshit again. But one always trudges out of it again, eventually.
+This was the first time in my life when I'd been truly satisfied with my medium. Instead of endlessly dealing with buggy minutia and architecture reworks, everything was ready, and made sense, I was able to just directly describe the features I wanted with utterly succinct code. I was happy. I enjoyed the work every day. Except when things went wrong on the lower layers and I would be plunged back into the minutia again. But one always trudges out of it again, eventually.
 
 It isn't a perfect platform. It has nothing in the way of remote/multiplayer sync.
 

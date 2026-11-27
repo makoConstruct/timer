@@ -1,0 +1,3 @@
+# Error: Apple Arbitarily Wont
+
+Apple broke this app's developer's account state. We don't know how or why. At no point did the error ever come out and say "the problem is in this direction" or even "there is a problem". At every step, the problem manifested as a silent failure to progress to the next stage. The furthest we made it was purchasing the developer membership (which we could only reach after verifying the developer's identity to the helpdesk twice), which would silently reverse our purchase every time we attempted it. Since then, we've been transported back a step, we can no longer even attempt to purchase the developer membership.
