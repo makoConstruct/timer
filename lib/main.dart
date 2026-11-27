@@ -339,14 +339,6 @@ Future<void> initializeDatabase() async {
   ]);
 }
 
-Future<void> enableHighRefreshRate() async {
-  final refreshRateControl = FlutterRefreshRateControl();
-  // Request high refresh rate
-  await refreshRateControl.requestHighRefreshRate();
-  // How to stop high refresh rate mode:
-  // bool success = await _refreshRateControl.stopHighRefreshRate();
-}
-
 const mainNotificationPortName = 'main_notification';
 ReceivePort? notificationResponseReceivePort;
 
@@ -389,7 +381,7 @@ void main() async {
       cornerRadiusWaiting,
       Future<void>.delayed(const Duration(milliseconds: 200)),
     ]),
-    enableHighRefreshRate(),
+    FlutterRefreshRateControl().requestHighRefreshRate(),
     initializeDatabase(),
     Future(() async {
       notificationResponseReceivePort = ReceivePort();
@@ -604,7 +596,7 @@ class TimerHolm {
         'seconds': ranOutAt.difference(now).inMilliseconds / 1000.0,
         'title': 'notification limit reached',
         'subtitle': 'iOS prevents us from cycling indefinitely, you must open the app to continue',
-        'soundUri': PlatformAudio.alert.url,
+        'soundUri': null,
       });
     }
 
@@ -5484,7 +5476,8 @@ class TimerScreenState extends State<TimerScreen>
       barrierLabel: 'Timer menu',
       barrierColor: mt.lowestBackColor.withAlpha(0),
       // glass mode reveals the menu body a touch slower.
-      transitionDuration: Duration(milliseconds: glassOn ? 400 : 280),
+      // transitionDuration: Duration(milliseconds: glassOn ? 320 : 280),
+      transitionDuration: Duration(milliseconds: 280),
       // The downward swing is a quick shrink; keep the dialog (and its barrier)
       // alive exactly that long so it unmounts as the shrink finishes.
       reverseTransitionDuration: _kMenuDownDuration,
@@ -6026,8 +6019,6 @@ class TimerScreenState extends State<TimerScreen>
       },
     );
 
-    final dark = theme.brightness == Brightness.dark;
-
     // the lower part of the screen
     final buttonSize = Size(buttonSpan, buttonSpan);
     // this code is supposed to nudge things over a little to be perfectly centered if stuff is very close to being centered.
@@ -6086,8 +6077,6 @@ class TimerScreenState extends State<TimerScreen>
     final Rect numeralBackingRect = controlGridBound(
       padLandscape ? Offset(-4, 0) : Offset(-3, 0),
       padLandscape ? Size(4, 3) : Size(3, 4),
-      // ),
-      // ).deflate(backingDeflation),
     ).inflate(backingInflation);
     final double numeralBackingRadius = buttonSpan / 2 + backingInflation;
     // Transparent headroom around the pad: a GlassLayer clips its shading to

@@ -24,16 +24,3 @@ command -v ffmpeg >/dev/null 2>&1 || {
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i anullsrc=r=48000:cl=mono \
   -t 1.3 -c:a pcm_s16le "$SILENT_WAV"
 echo "wrote $SILENT_WAV"
-
-# Kenney's jingles only reached us as vorbis, so their wavs are decoded from the
-# committed oggs rather than being masters of their own. "JR - Announcement"
-# needs no step here: its wav is the committed master. — Opus 5
-for n in jingles_STEEL15 jingles_STEEL16; do
-  [[ -f "$SOUNDS/$n.ogg" ]] || {
-    echo "Error: source file missing: $SOUNDS/$n.ogg"
-    exit 1
-  }
-  ffmpeg -hide_banner -loglevel error -y -i "$SOUNDS/$n.ogg" \
-    -c:a pcm_s16le "$SOUNDS/$n.wav"
-  echo "wrote $SOUNDS/$n.wav"
-done

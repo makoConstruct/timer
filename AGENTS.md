@@ -127,4 +127,3 @@ Currently in development. Reference implementation in `openhiit/` symlink shows:
 - "Bark once" option not yet implemented
 - Chained timers feature planned but not implemented
 - Looping timers planned but not implemented
-- Audio assets not committed to repo (credit: Kenney.nl)

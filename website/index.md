@@ -1,12 +1,12 @@
 It's just a timer app, but it is the best timer app.
 
-- It only takes one or two keypresses to create and launch a new timer. This is a 3x improvement over any of the competitors.
+- It only takes one or two keypresses to create and launch a new timer. This is a 3x ergonomic improvement over any other timer app.
 
-- It's designed to be comfortably usable one-handed. Everything interactive sits at the bottom half of the phone.
-
-- No interaction is required to dismiss or clean up a timer after it's gone off. In most apps, alarms will keep sounding until the user gets their phone out and interacts with the app. For many users, that's just an inconvenience, so we make it optional. Our alarms ring once and then shut up. Deletion of old timers happens when new timers are created, but you can pin timers or disable this if you wish to.
+- It's comfortably usable one-handed. Everything interactive sits at the bottom half of the phone.
 
 - The timers are visually compact and color-coded, so you can easily find and reuse the timers you'll need often.
+
+- No interaction is required to dismiss or clean up a timer after it's sounded. In most apps, alarms will keep sounding until the user gets their phone out and interacts with the app, and for many users, that's just an inconvenience, so we make it optional. Our alarms ring once and then shut up. Deletion of old timers happens when new timers are created, but you can pin timers or disable autodeletion if you wish.
 
 As far as we're aware, no other timer app has any of these qualities, let alone all of them.
 
@@ -14,11 +14,11 @@ It also has a special feature called "timercules". Timercules are composite time
 
 And of course, we do have stopwatches.
 
-It comes with two odd games bundled with it as easter eggs, which are each about time. One is very simple, and the other is very complex. Theyre both quite unique.
+For no reason, it comes with two games. The games are each about time. One of the games is very simple, and the other is very complex. They're both unique.
 
 It's also just beautiful. Every event within the app animates smoothly, for visual clarity.
 
-It's available on both android and ios, right now. It's free to try. If you want to keep it, we'll ask only 3.50.
+It's available on both android and ios, right now. It's free to try. If you decide to keep it (and we think you will) we'll ask for 3.50.
 
 <div class="stores">
   <a href="https://apps.apple.com/app/makos-timer/id000000000"><img src="badges/app-store.svg" alt="Download on the App Store"></a>

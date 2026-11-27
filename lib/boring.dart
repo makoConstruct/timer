@@ -329,7 +329,7 @@ void scrollToWithPadding(
 // On Linux, uses audioplayers instead since platform_audio doesn't work there, though audioplayers doesn't work perfectly, we're not actually doing a linux target, linux is just for testing
 class JukeBox {
   static final AssetSource _defaultSound = AssetSource(
-    'sounds/jingles_STEEL16.wav',
+    'sounds/june_russel_mako_timer_e-piano_1.wav',
   );
   AudioPlayer? _audioPlayer; // Only used on Linux
 
