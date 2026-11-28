@@ -5467,8 +5467,11 @@ class TimerScreenState extends State<TimerScreen>
     }
 
     double separatorHeight = 14;
+    int numberOfItems = 5;
     double totalVisibleMenuItemHeight =
-        TimerMenu.buttonHeight * 5 + separatorHeight + menuItemPadding * 2;
+        TimerMenu.buttonHeight * numberOfItems +
+        separatorHeight +
+        menuItemPadding * 2;
 
     _showMenuDialog(
       context: context,
