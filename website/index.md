@@ -2,17 +2,17 @@
 
 It's just a timer app, but it is the best timer app.
 
-- It only takes one or two keypresses to create and launch a new timer. This is a 3x ergonomic improvement over any other timer app.
+- It only takes one or two keypresses to create and launch a new timer. This is a 3× ergonomic improvement over any other timer app.
 
 - It's comfortably usable one-handed. Everything interactive sits at the bottom half of the phone.
 
 - The timers are visually compact and color-coded, so you can easily find and reuse the timers you'll need often.
 
-- No interaction is required to dismiss or clean up a timer after it's sounded. In most apps, alarms will keep sounding until the user gets their phone out and interacts with the app, and for many users, that's just an inconvenience, so we make it optional. Our alarms ring once and then shut up. Deletion of old timers happens when new timers are created, but you can pin timers or disable autodeletion if you wish.
+- No interaction is required to dismiss or clean up a timer after it's sounded. In most apps, alarms will keep sounding until the user gets their phone out and interacts with the app, and for many users, that's just an inconvenience, so we make it optional. Our alarms can just ring once and then shut up. Deletion of old timers happens when new timers are created, but you can pin timers or disable autodeletion if you wish.
 
 As far as we're aware, no other timer app has any of these qualities, let alone all of them.
 
-It also has a special feature called "timercules". Timercules are composite timers that other timers can be dragged into. There are a few different kinds. "Sequence" timercules can be used for timing multi-stage cooking processes, or complex exercise routines. "Cycle" timercules can repeat, which can be used to make, for instance, pomodoro timers. Parallel timercules are a bit more obscure, but if you experiment a lot with recipes, you'll find a use for them.
+- You can also build timer groups. There are a few different kinds. "Sequence" groups can be used for timing multi-stage cooking processes, or complex exercise routines. "Cycle" groups can repeat, which can be used to make, for instance, pomodoro timers. Parallel groups are a bit more obscure, but if you experiment a lot with recipes, you'll find a use for them.
 
 And of course, we do have stopwatches.
 
