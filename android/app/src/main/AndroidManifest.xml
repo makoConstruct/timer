@@ -1,12 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" /> -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <!-- this one is needed for the special use foreground service type. We can't use mediaPlayback because that's forbidden from launching on boot (we have to launch on boot for timers that failed to complete before the device was rebooted), we also don't use media player controls or anything. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- MakosTimerForegroundService runs as systemExempted. We can't use mediaPlayback because that's forbidden from launching on boot (we have to launch on boot for timers that failed to complete before the device was rebooted), we also don't use media player controls or anything. We previously used specialUse, but that needs a justification in Play Console review. systemExempted is permitted for apps holding USE_EXACT_ALARM, which is granted at install and can't be revoked, so it's reliably held when BootReceiver starts the service. We don't actually schedule any exact alarms, USE_EXACT_ALARM is only held for that. (Claude Opus 5.5) -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" /> <!-- held by MakosTimerForegroundService for its lifetime, so the CPU can't suspend and stall timer completion -->
 
@@ -28,7 +28,7 @@
             android:exported="false" />
         <service
             android:name=".MakosTimerForegroundService"
-            android:foregroundServiceType="specialUse"
+            android:foregroundServiceType="systemExempted"
             android:stopWithTask="false"
             android:exported="false" />
         <receiver

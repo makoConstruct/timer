@@ -4,7 +4,6 @@ package org.dreamshrine.makos_timer
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -28,7 +27,7 @@ import io.flutter.plugin.common.PluginRegistry
  * Main-engine control surface for [MakosTimerForegroundService] — the
  * app-isolate side of what flutter_foreground_task's method channel used to do.
  * Drives start/stop/isRunning, and wraps the runtime permission / settings flows
- * the app needs (notifications, battery optimization, exact alarms) so we don't
+ * the app needs (notifications, battery optimization) so we don't
  * pull in the package just for those helpers.
  *
  * Only ever attached to the main engine (it needs an Activity for the permission
@@ -50,14 +49,12 @@ class ForegroundControlPlugin :
 
     private var pendingNotificationResult: Result? = null
     private var pendingBatteryResult: Result? = null
-    private var pendingExactAlarmResult: Result? = null
 
     companion object {
         const val CHANNEL = "makos_timer/foreground"
 
         private const val REQ_NOTIFICATION = 0x4D01
         private const val REQ_BATTERY = 0x4D02
-        private const val REQ_EXACT_ALARM = 0x4D03
     }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -109,8 +106,6 @@ class ForegroundControlPlugin :
             "isIgnoringBatteryOptimizations" ->
                 result.success(isIgnoringBatteryOptimizations())
             "requestIgnoreBatteryOptimization" -> requestIgnoreBatteryOptimization(result)
-            "canScheduleExactAlarms" -> result.success(canScheduleExactAlarms())
-            "openAlarmsAndRemindersSettings" -> openExactAlarmSettings(result)
             else -> result.notImplemented()
         }
     }
@@ -203,52 +198,12 @@ class ForegroundControlPlugin :
         }
     }
 
-    // --- exact alarms ---
-
-    private fun canScheduleExactAlarms(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        return am.canScheduleExactAlarms()
-    }
-
-    private fun openExactAlarmSettings(result: Result) {
-        if (canScheduleExactAlarms() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            result.success(true)
-            return
-        }
-        val act = activity
-        if (act == null) {
-            result.error("NO_ACTIVITY", "Activity not attached", null)
-            return
-        }
-        if (pendingExactAlarmResult != null) {
-            result.error("IN_PROGRESS", "A request is already in progress", null)
-            return
-        }
-        pendingExactAlarmResult = result
-        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-            data = Uri.parse("package:${context.packageName}")
-        }
-        try {
-            act.startActivityForResult(intent, REQ_EXACT_ALARM)
-        } catch (e: Exception) {
-            pendingExactAlarmResult = null
-            result.error("LAUNCH_FAILED", e.message, null)
-        }
-    }
-
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         when (requestCode) {
             REQ_BATTERY -> {
                 val result = pendingBatteryResult ?: return true
                 pendingBatteryResult = null
                 result.success(isIgnoringBatteryOptimizations())
-                return true
-            }
-            REQ_EXACT_ALARM -> {
-                val result = pendingExactAlarmResult ?: return true
-                pendingExactAlarmResult = null
-                result.success(canScheduleExactAlarms())
                 return true
             }
         }

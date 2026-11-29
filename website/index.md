@@ -20,7 +20,7 @@ For no reason, it comes with two games. The games are each about time. One of th
 
 It's also just beautiful. Every event within the app animates smoothly, for visual clarity.
 
-It's available on both android and ios, right now. It's free to try. If you decide to keep it (and we think you will) we'll ask for 3.50.
+It's available on android, right now. It's free to try. If you decide to keep it (and we think you will) we'll ask for 3.50.
 
 <style>
   .stores { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 1rem 0 2.5rem; }
@@ -28,9 +28,96 @@ It's available on both android and ios, right now. It's free to try. If you deci
   .android-text { display: none; font-size: 0.95rem; margin-top: -0.75rem; }
   .apple .stores .play { display: none; }
   .apple .android-text { display: block; }
-  dialog { max-width: 36rem; border: none; border-radius: 11px; padding: 1.5rem; }
-  dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
-  dialog button { margin-left: 0; margin-top: 1rem; padding: 0.4rem 1rem; }
+  #apple_error {
+    box-sizing: border-box;
+    width: min(320px, calc(100vw - 56px));
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100dvh - 96px);
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 16px 16px 0;
+    border: none;
+    border-radius: 40px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-align: left;
+    color: #000;
+    background: #fff;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.18);
+    transition: opacity 0.2s ease, scale 0.4s cubic-bezier(0.2, 0.9, 0.25, 1), display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+  }
+  #apple_error:not([open]) { display: none; opacity: 0; }
+  @starting-style { #apple_error[open] { opacity: 0; scale: 1.15; } }
+  #apple_error::backdrop {
+    background: rgba(0, 0, 0, 0.2);
+    transition: background 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+  }
+  #apple_error:not([open])::backdrop { background: transparent; }
+  @starting-style { #apple_error[open]::backdrop { background: transparent; } }
+  #apple_error h1 {
+    margin: 0;
+    padding: 8px 8px 0;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+    letter-spacing: -0.43px;
+    color: inherit;
+  }
+  #apple_error p {
+    margin: 6px 0 0;
+    padding: 0 8px;
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.23px;
+    color: rgba(60, 60, 67, 0.6);
+  }
+  #apple_error p + p { margin-top: 20px; }
+  #apple_error form {
+    position: sticky;
+    bottom: 0;
+    margin: 0;
+    padding: 22px 0 16px;
+    background: inherit;
+  }
+  #apple_error button {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    padding: 0 16px;
+    border: none;
+    border-radius: 24px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 22px;
+    letter-spacing: -0.43px;
+    color: #000;
+    background: rgba(120, 120, 128, 0.16);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s ease;
+  }
+  #apple_error button:active { background: rgba(120, 120, 128, 0.3); }
+  #apple_error button:focus-visible { outline: 2px solid #0088ff; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) {
+    #apple_error {
+      color: #fff;
+      background: #1c1c1e;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+    }
+    #apple_error p { color: rgba(235, 235, 245, 0.6); }
+    #apple_error button { color: #fff; background: rgba(118, 118, 128, 0.24); }
+    #apple_error button:active { background: rgba(118, 118, 128, 0.4); }
+  }
 </style>
 <script>
   // Apple-OS users (iOS or macOS, any browser) get the App Store badge only, with a text link to Android below.

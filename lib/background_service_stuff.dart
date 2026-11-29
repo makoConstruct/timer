@@ -148,25 +148,6 @@ class ForegroundControl {
       return true;
     }
   }
-
-  static Future<bool> canScheduleExactAlarms() async {
-    try {
-      return (await _channel.invokeMethod<bool>('canScheduleExactAlarms')) ?? true;
-    } on MissingPluginException {
-      return true;
-    }
-  }
-
-  static Future<bool> openAlarmsAndRemindersSettings() async {
-    try {
-      return (await _channel.invokeMethod<bool>(
-            'openAlarmsAndRemindersSettings',
-          )) ??
-          false;
-    } on MissingPluginException {
-      return true;
-    }
-  }
 }
 
 /// Builds the persistent notification's (title, text) from a holm's tracked
@@ -548,7 +529,7 @@ void flushBufferedTaskMessages() {
 
 bool _foregroundServiceSetUp = false;
 
-/// One-time permission setup (notifications, battery optimization, exact alarms).
+/// One-time permission setup (notifications, battery optimization).
 /// Returns whether all permissions were granted. Safe to call more than once.
 Future<bool> _setUpForegroundService() async {
   if (_foregroundServiceSetUp) return true;
@@ -562,12 +543,6 @@ Future<bool> _setUpForegroundService() async {
     // on reboot. Ignoring battery optimization keeps us reliable.
     if (!await ForegroundControl.isIgnoringBatteryOptimizations()) {
       if (!await ForegroundControl.requestIgnoreBatteryOptimization()) {
-        permissionsGranted = false;
-      }
-    }
-
-    if (!await ForegroundControl.canScheduleExactAlarms()) {
-      if (!await ForegroundControl.openAlarmsAndRemindersSettings()) {
         permissionsGranted = false;
       }
     }
