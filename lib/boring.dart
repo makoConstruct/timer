@@ -30,6 +30,7 @@ import 'package:makos_timer/mobj.dart';
 import 'package:makos_timer/size_reporter.dart';
 import 'package:makos_timer/type_help.dart';
 import 'package:provider/provider.dart';
+import 'package:screen_corner_radius/screen_corner_radius.dart';
 import 'package:signals/signals_flutter.dart';
 import 'package:universal_back_gesture/back_gesture_config.dart';
 import 'package:vibration/vibration.dart';
@@ -39,7 +40,7 @@ import 'package:vibration/vibration_presets.dart';
 import 'platform_audio.dart';
 import 'main.dart'
     show
-        getCachedCornerRadius,
+        getReasonableCachedCornerRadius,
         getReasonableAestheticBottomCornerRadius,
         standardShadowOpacity,
         standardShadowRadius;
@@ -289,6 +290,15 @@ extension CornerStyled on BoxDecoration {
   }
 }
 
+extension MapScreenRadius on ScreenRadius {
+  ScreenRadius map(double Function(double) f) => ScreenRadius(
+    topLeft: f(topLeft),
+    topRight: f(topRight),
+    bottomLeft: f(bottomLeft),
+    bottomRight: f(bottomRight),
+  );
+}
+
 void scrollToWithPadding(
   BuildContext context,
   ScrollController scrollController, {
@@ -316,12 +326,10 @@ void scrollToWithPadding(
     axis: Axis.vertical,
   );
   final padding = MediaQuery.of(context).padding.bottom;
-  final baseTarget = revealed.offset;
-  final target =
-      (baseTarget >= position.pixels ? baseTarget + padding : baseTarget).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
+  final target = (revealed.offset + padding).clamp(
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
   position.animateTo(target, duration: duration, curve: curve);
 }
 
@@ -2671,7 +2679,7 @@ Widget screenCornerScaleDown(
   Animation<double> secondaryAnimation,
   Widget child,
 ) {
-  final corners = getCachedCornerRadius();
+  final corners = getReasonableCachedCornerRadius();
   final scale = platformIsDesktop()
       ? 1.0
       : 1.0 - 0.13 * Curves.easeIn.transform(secondaryAnimation.value);
@@ -3114,7 +3122,7 @@ class const _WipePageTransition({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final corners = getCachedCornerRadius();
+    final corners = getReasonableCachedCornerRadius();
     return AnimatedBuilder(
       animation: Listenable.merge([animation, secondaryAnimation]),
       child: child,

@@ -1559,31 +1559,35 @@ void setTimerSubtreeActive(Mobj<TimerData> mobj, bool active) {
 /// landed has to be told to try again — otherwise the rounding depends on
 /// whether a build won a race. — Opus 5
 final Signal<ScreenRadius?> screenCornerRadius = Signal(null);
-ScreenRadius defaultCornerRadius = ScreenRadius.value(0.0);
+final double defaultCornerRadius = 40.0;
+final ScreenRadius defaultCornerRadiusAll = ScreenRadius.value(
+  defaultCornerRadius,
+);
 Future<ScreenRadius> _loadCornerRadius() async {
   final known = screenCornerRadius.peek();
   if (known != null) return known;
   ScreenRadius found;
   try {
-    found = await ScreenCornerRadius.get() ?? defaultCornerRadius;
+    found = await ScreenCornerRadius.get() ?? defaultCornerRadiusAll;
   } on UnimplementedError catch (_) {
-    found = defaultCornerRadius;
+    found = defaultCornerRadiusAll;
   } on MissingPluginException catch (_) {
-    found = defaultCornerRadius;
+    found = defaultCornerRadiusAll;
   }
   screenCornerRadius.value = found;
   return found;
 }
 
-ScreenRadius getCachedCornerRadius() =>
-    screenCornerRadius.value ?? defaultCornerRadius;
+ScreenRadius getReasonableCachedCornerRadius() {
+  final value = screenCornerRadius.value;
+  return value != null
+      ? value.map((r) => r > 26.0 ? r : defaultCornerRadius)
+      : defaultCornerRadiusAll;
+}
 
 double getReasonableAestheticBottomCornerRadius() {
-  const double def = 30;
-  final corners = screenCornerRadius.value;
-  if (corners == null) return def;
-  final r = max(corners.bottomLeft, corners.bottomRight);
-  return r > def ? r : def;
+  final rr = getReasonableCachedCornerRadius();
+  return max(rr.bottomLeft, rr.bottomRight);
 }
 
 class const TimersApp({super.key}) extends StatefulWidget {
@@ -9508,18 +9512,20 @@ const spacer = SizedBox(width: standardSpacing, height: standardSpacing);
 const double standardButtonHeight = 80;
 
 class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
+  // On desktop these are mocks for testing the flow: ForegroundControl has no plugin there, so its requests just report granted. — Opus 5.6
+  final bool showsPermissions =
+      Platform.isAndroid || (debugging && platformIsDesktop());
   late ScrollController _scrollController;
   late Signal<bool?> setIsRightHanded = Signal(null);
   final GlobalKey handednessKey = GlobalKey();
   final GlobalKey skipKey = GlobalKey();
   final GlobalKey padKey = GlobalKey();
   final GlobalKey ringModeKey = GlobalKey();
-  final GlobalKey ackButtonKey = GlobalKey();
   late List<GlobalKey> allKeys = [
     handednessKey,
     padKey,
     ringModeKey,
-    if (Platform.isAndroid) permissionsKey,
+    if (showsPermissions) ...[notifKey, batteryOptimKey],
     skipKey,
   ];
   late Signal<bool?> numpadOrientation = Signal(null);
@@ -9528,21 +9534,16 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
     setIsRightHanded,
     numpadOrientation,
     ringMode,
-    if (Platform.isAndroid) permissionsGranted,
+    if (showsPermissions) ...[notifGranted, batteryOptimGranted],
   ];
   late Signal<bool> allChoicesCompleted = Signal(false);
   async.Timer? autoMoveOn;
   late Signal<bool?> notifGranted = Signal(null);
-  bool _notifWasAlreadyGranted = false;
+  late Signal<bool> notifWasAlreadyGranted = Signal(false);
   late Signal<bool?> batteryOptimGranted = Signal(null);
-  bool _batteryOptimWasAlreadyGranted = false;
-  final GlobalKey permissionsKey = GlobalKey();
-  // both permissions must be granted before this onboarding step counts as done
-  late final Computed<bool?> permissionsGranted = Computed(
-    () => notifGranted.value == true && batteryOptimGranted.value == true
-        ? true
-        : null,
-  );
+  late Signal<bool> batteryOptimWasAlreadyGranted = Signal(false);
+  final GlobalKey notifKey = GlobalKey();
+  final GlobalKey batteryOptimKey = GlobalKey();
 
   @override
   void initState() {
@@ -9592,7 +9593,7 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
 
   Future<void> _checkNotificationPermission() async {
     final granted = await ForegroundControl.checkNotificationPermission();
-    _notifWasAlreadyGranted = granted;
+    notifWasAlreadyGranted.value = granted;
     notifGranted.value = granted ? true : null;
   }
 
@@ -9600,13 +9601,13 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
     final granted = await ForegroundControl.requestNotificationPermission();
     notifGranted.value = granted ? true : null;
     if (granted) {
-      inputCompleted(permissionsKey);
+      inputCompleted(notifKey);
     }
   }
 
   Future<void> _checkBatteryOptimization() async {
     final granted = await ForegroundControl.isIgnoringBatteryOptimizations();
-    _batteryOptimWasAlreadyGranted = granted;
+    batteryOptimWasAlreadyGranted.value = granted;
     batteryOptimGranted.value = granted ? true : null;
   }
 
@@ -9614,7 +9615,7 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
     final granted = await ForegroundControl.requestIgnoreBatteryOptimization();
     batteryOptimGranted.value = granted ? true : null;
     if (granted) {
-      inputCompleted(permissionsKey);
+      inputCompleted(batteryOptimKey);
     }
   }
 
@@ -9626,8 +9627,9 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
     ringMode.dispose();
     allChoicesCompleted.dispose();
     notifGranted.dispose();
+    notifWasAlreadyGranted.dispose();
     batteryOptimGranted.dispose();
-    permissionsGranted.dispose();
+    batteryOptimWasAlreadyGranted.dispose();
     super.dispose();
   }
 
@@ -9681,8 +9683,6 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
     final headingBackground = mt.menuSurfaceBack;
     final isRightHanded = Mobj.getAlreadyLoaded(isRightHandedID, BoolType());
     const buttonAnimationDuration = Duration(milliseconds: 270);
-    const sectionHeadingHeight = 45.0;
-    // Cards are flush under their heading band but spaced from each other.
     const sectionMargin = EdgeInsets.fromLTRB(
       RoundedSectionSliver.defaultMargin,
       0,
@@ -9712,14 +9712,79 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
     // Insetting it by a fraction of the radius evens that out; the section's
     // own padding already covers part of the way. — Opus 5
     final textInset = max(0.0, sectionRadius * 0.7 - sectionPadding);
-    Widget sectionText(String s) => Padding(
+    Widget sectionTitle(String s) => Padding(
       padding: EdgeInsets.only(
         left: textInset,
         top: textInset,
         right: textInset,
       ),
-      child: Text(s, style: theme.textTheme.bodyMedium!),
+      child: Text(
+        s,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleLarge!.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
+
+    Widget permissionSection({
+      required GlobalKey key,
+      required String title,
+      required String minorText,
+      required Signal<bool?> granted,
+      required VoidCallback onRequest,
+    }) {
+      Offset? tapPosition;
+      return RoundedSectionSliver(
+        key: key,
+        color: contentBackground,
+        margin: sectionMargin,
+        radius: sectionRadius,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            sectionTitle(title),
+            SizedBox(height: standardSpacing),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: textInset),
+              child: Text(minorText, style: theme.textTheme.bodyMedium!),
+            ),
+            SizedBox(height: standardSpacing),
+            SignalBuilder(
+              builder: (context) {
+                final isOn = granted.value == true;
+                return GestureDetector(
+                  onTapUp: (details) => tapPosition = details.localPosition,
+                  onTap: isOn ? null : onRequest,
+                  child: InvertToggleButton(
+                    isOn: isOn,
+                    duration: buttonAnimationDuration,
+                    epicenter: tapPosition != null
+                        ? RelAlignment.fromOffset(tapPosition!)
+                        : null,
+                    builder: (context, isOn) => Container(
+                      width: double.infinity,
+                      height: standardButtonHeight,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: backgroundColorFor(theme, isOn),
+                        borderRadius: BorderRadius.circular(buttonCornerRadius),
+                      ).cornerStyled,
+                      child: Text(
+                        isOn ? 'granted' : 'request',
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          color: foregroundColorFor(theme, isOn),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      );
+    }
 
     Widget handButton({required bool isRight}) {
       return Expanded(
@@ -9802,6 +9867,49 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
       );
     }
 
+    Widget ringModeButton({
+      required bool requiresAck,
+      required String title,
+      required String minorText,
+    }) {
+      return Expanded(
+        child: RadioItem<bool?>(
+          selection: ringMode,
+          duration: buttonAnimationDuration,
+          me: requiresAck,
+          onTap: () => inputCompleted(ringModeKey),
+          builder: (context, isOn) => Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: standardButtonHeight),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: backgroundColorFor(theme, isOn),
+              borderRadius: BorderRadius.circular(buttonCornerRadius),
+            ).cornerStyled,
+            child: Column(
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium!.copyWith(
+                    color: foregroundColorFor(theme, isOn),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  minorText,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    color: foregroundColorFor(theme, isOn),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     // (bound to EscapeToPop at the end of the build, as in SettingsScreen)
     final scaffold = Scaffold(
       // Page background is the section-header colour; the rounded section cards
@@ -9821,7 +9929,9 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                 // the top choice section rather than just a title band.
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: MediaQuery.of(context).size.height,
+                    height:
+                        MediaQuery.of(context).size.height -
+                        MediaQuery.of(context).padding.bottom,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -9847,9 +9957,9 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                           radius: sectionRadius,
                           color: contentBackground,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              sectionText('Are you left or right-handed?'),
+                              sectionTitle("Are you Left or Right Handed?"),
                               SizedBox(height: standardSpacing),
                               Row(
                                 children: [
@@ -9873,9 +9983,17 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      sectionText(
-                        "Which kind of numpad is more familiar to you?",
+                      sectionTitle(
+                        "Which numpad orientation is more familiar to you?",
                       ),
+                      // spacer,
+                      // Padding(
+                      //   padding: EdgeInsets.symmetric(horizontal: textInset),
+                      //   child: Text(
+                      //     "Which kind of numpad is more familiar to you?",
+                      //     style: theme.textTheme.bodyMedium!,
+                      //   ),
+                      // ),
                       spacer,
                       SignalBuilder(
                         builder: (context) {
@@ -9925,233 +10043,68 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      sectionText(
-                        """Are you generally attentive and responsive to your phone notifications? If so, set this to "ring once," which is far more convenient, as it doesn't require you to interact with your phone every time an alarm goes off. Otherwise, you may need a more insistent notification to make absolutely sure that you're aware of timer completions, select "require acknowledgement." """,
+                      sectionTitle(
+                        "Are you generally attentive and responsive to your phone notifications?",
                       ),
                       SizedBox(height: standardSpacing),
-                      SignalBuilder(
-                        builder: (context) => Row(
-                          children: reverseIfNot(isRightHanded.value == true, [
-                            Flexible(flex: 20, child: Container()),
-                            Flexible(
-                              flex: 50,
-                              child: Animove(
-                                key: ackButtonKey,
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    RadioItem<bool?>(
-                                      selection: ringMode,
-                                      duration: buttonAnimationDuration,
-                                      me: true,
-                                      onTap: () => inputCompleted(ringModeKey),
-                                      builder: (context, isOn) => Container(
-                                        height: standardButtonHeight,
-                                        decoration: BoxDecoration(
-                                          color: backgroundColorFor(
-                                            theme,
-                                            isOn,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            buttonCornerRadius,
-                                          ),
-                                        ).cornerStyled,
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 22.0,
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              textAlign: TextAlign.center,
-                                              'require acknowledgement',
-                                              style: theme
-                                                  .textTheme
-                                                  .titleMedium!
-                                                  .copyWith(
-                                                    color: foregroundColorFor(
-                                                      theme,
-                                                      isOn,
-                                                    ),
-                                                  ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    spacer,
-                                    RadioItem<bool?>(
-                                      selection: ringMode,
-                                      duration: buttonAnimationDuration,
-                                      me: false,
-                                      onTap: () => inputCompleted(ringModeKey),
-                                      builder: (context, isOn) => Container(
-                                        height: standardButtonHeight,
-                                        decoration: BoxDecoration(
-                                          color: backgroundColorFor(
-                                            theme,
-                                            isOn,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            buttonCornerRadius,
-                                          ),
-                                        ).cornerStyled,
-                                        child: Center(
-                                          child: Text(
-                                            'ring once',
-                                            style: theme.textTheme.titleMedium!
-                                                .copyWith(
-                                                  color: foregroundColorFor(
-                                                    theme,
-                                                    isOn,
-                                                  ),
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: textInset),
+                        child: Text(
+                          """If so, set this to "ring once," which is far more convenient, as it doesn't require you to interact with your phone every time an alarm goes off. Otherwise, you may need a more insistent notification to make absolutely sure that you're aware of timer completions, select "require acknowledgement." """,
+                          style: theme.textTheme.bodyMedium!,
+                        ),
+                      ),
+                      SizedBox(height: standardSpacing),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ringModeButton(
+                              requiresAck: false,
+                              title: 'Yes',
+                              minorText: 'ring once',
                             ),
-                          ]),
+                            spacer,
+                            ringModeButton(
+                              requiresAck: true,
+                              title: 'No',
+                              minorText: 'require acknowledgement',
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (Platform.isAndroid) ...[
+                if (showsPermissions &&
+                    !(notifWasAlreadyGranted.value &&
+                        batteryOptimWasAlreadyGranted.value))
                   SliverToBoxAdapter(
                     child: headingBand(
                       sectionRadius: sectionRadius,
                       theme: theme,
                       label: Text('Permissions'),
-                      height: sectionHeadingHeight,
+                      height: 45,
                       background: headingBackground,
                       fade: true,
                     ),
                   ),
-                  RoundedSectionSliver(
-                    key: permissionsKey,
-                    color: contentBackground,
-                    margin: sectionMargin,
-                    radius: sectionRadius,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: reverseIfNot(isRightHanded.value ?? true, [
-                            Flexible(
-                              child: Text(
-                                'Enable notifications permission (we need this to run in the background)',
-                                style: theme.textTheme.bodyMedium!,
-                              ),
-                            ),
-                            spacer,
-                            Flexible(
-                              child: SignalBuilder(
-                                builder: (context) {
-                                  final granted = notifGranted.value;
-                                  final isOn = granted == true;
-                                  final label = granted == null
-                                      ? 'request'
-                                      : granted
-                                      ? (_notifWasAlreadyGranted
-                                            ? 'already granted'
-                                            : 'granted')
-                                      : 'request';
-                                  return InkButton(
-                                    backgroundColor: backgroundColorFor(
-                                      theme,
-                                      isOn,
-                                    ),
-                                    onTap: granted == true
-                                        ? null
-                                        : _requestNotificationPermission,
-                                    borderRadius: BorderRadius.circular(
-                                      buttonCornerRadius,
-                                    ),
-                                    child: SizedBox(
-                                      height: standardButtonHeight,
-                                      child: Center(
-                                        child: Text(
-                                          label,
-                                          style: theme.textTheme.titleMedium!
-                                              .copyWith(
-                                                color: foregroundColorFor(
-                                                  theme,
-                                                  isOn,
-                                                ),
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ]),
-                        ),
-                        SizedBox(height: standardSpacing),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: reverseIfNot(isRightHanded.value ?? true, [
-                            Flexible(
-                              child: Text(
-                                'Give permission to run in background (without this, android will sometimes kill the app even when timers are running).',
-                                style: theme.textTheme.bodyMedium!,
-                              ),
-                            ),
-                            spacer,
-                            Flexible(
-                              child: SignalBuilder(
-                                builder: (context) {
-                                  final granted = batteryOptimGranted.value;
-                                  final isOn = granted == true;
-                                  final label = granted == null
-                                      ? 'request'
-                                      : granted
-                                      ? (_batteryOptimWasAlreadyGranted
-                                            ? 'already granted'
-                                            : 'granted')
-                                      : 'request';
-                                  return InkButton(
-                                    backgroundColor: backgroundColorFor(
-                                      theme,
-                                      isOn,
-                                    ),
-                                    onTap: granted == true
-                                        ? null
-                                        : _requestBatteryOptimization,
-                                    borderRadius: BorderRadius.circular(
-                                      buttonCornerRadius,
-                                    ),
-                                    child: SizedBox(
-                                      height: standardButtonHeight,
-                                      child: Center(
-                                        child: Text(
-                                          label,
-                                          style: theme.textTheme.titleMedium!
-                                              .copyWith(
-                                                color: foregroundColorFor(
-                                                  theme,
-                                                  isOn,
-                                                ),
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ]),
-                        ),
-                      ],
-                    ),
+                if (showsPermissions && !notifWasAlreadyGranted.value)
+                  permissionSection(
+                    key: notifKey,
+                    title: 'Enable notifications permission',
+                    minorText: 'We need this to run in the background.',
+                    granted: notifGranted,
+                    onRequest: _requestNotificationPermission,
                   ),
-                ],
+                if (showsPermissions && !batteryOptimWasAlreadyGranted.value)
+                  permissionSection(
+                    key: batteryOptimKey,
+                    title: 'Give permission to run in background',
+                    minorText: 'Without this, android will sometimes kill the app even when timers are running.',
+                    granted: batteryOptimGranted,
+                    onRequest: _requestBatteryOptimization,
+                  ),
                 // Skip / continue button. Sits free of any section card: its
                 // background tweens from transparent (setup incomplete) to the
                 // card colour once every choice is made.
