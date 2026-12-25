@@ -9621,6 +9621,7 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
 
   @override
   void dispose() {
+    autoMoveOn?.cancel();
     _scrollController.dispose();
     setIsRightHanded.dispose();
     numpadOrientation.dispose();
@@ -9659,20 +9660,27 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
 
   void moveOn() {
     autoMoveOn?.cancel();
-    autoMoveOn = null;
     // time should be the same as the interval delay in _scrollTo
-    async.Timer(Duration(milliseconds: (0.4 * 700).round()), () {
-      final navigator = Navigator.of(context);
-      if (widget.isRootal) {
-        final currentRoute = ModalRoute.of(context)!;
-        // we're now ready to create timerscreen, replace the blank placeholder below us with it
-        navigator.replaceRouteBelow(
-          anchorRoute: currentRoute,
-          newRoute: OurPageRoute(builder: (context) => TimerScreen()),
-        );
-      }
-      navigator.pop();
-    });
+    autoMoveOn = async.Timer(
+      Duration(milliseconds: (0.4 * 700).round()),
+      leave,
+    );
+  }
+
+  void leave() {
+    autoMoveOn?.cancel();
+    autoMoveOn = null;
+    final currentRoute = ModalRoute.of(context)!;
+    if (!currentRoute.isCurrent) return;
+    final navigator = Navigator.of(context);
+    if (widget.isRootal) {
+      // we're now ready to create timerscreen, replace the blank placeholder below us with it
+      navigator.replaceRouteBelow(
+        anchorRoute: currentRoute,
+        newRoute: OurPageRoute(builder: (context) => TimerScreen()),
+      );
+    }
+    navigator.pop();
   }
 
   @override
@@ -10165,7 +10173,15 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
         ],
       ),
     );
-    return EscapeToPop(child: scaffold);
+    return EscapeToPop(
+      child: PopScope(
+        canPop: !widget.isRootal,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) leave();
+        },
+        child: scaffold,
+      ),
+    );
   }
 }
 
