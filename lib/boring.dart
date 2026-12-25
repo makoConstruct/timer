@@ -4134,7 +4134,7 @@ class InkButton({
   super.key,
   final VoidCallback? onTap,
   final ValueChanged<Offset>? onTapUpGlobalPosition,
-  final Duration wellDuration = const Duration(milliseconds: 290),
+  final Duration wellDuration = const Duration(milliseconds: 230),
   final Duration fadeDuration = const Duration(milliseconds: 170),
   final Duration fadeDelay = const Duration(milliseconds: 50),
   final double fuzzyEdgeWidth = 12.0,

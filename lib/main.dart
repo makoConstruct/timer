@@ -9721,9 +9721,7 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
       child: Text(
         s,
         textAlign: TextAlign.center,
-        style: theme.textTheme.titleLarge!.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+        style: theme.textTheme.titleMedium!,
       ),
     );
 
@@ -9893,7 +9891,6 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium!.copyWith(
                     color: foregroundColorFor(theme, isOn),
-                    fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
@@ -9959,7 +9956,7 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              sectionTitle("Are you Left or Right Handed?"),
+                              sectionTitle("Are you left or right handed?"),
                               SizedBox(height: standardSpacing),
                               Row(
                                 children: [
