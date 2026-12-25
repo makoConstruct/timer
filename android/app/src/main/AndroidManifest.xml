@@ -12,6 +12,7 @@
 
     <!-- <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" /> -->
     <application
+        android:name=".MakosTimerApplication"
         android:label="Mako's Timer"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
@@ -66,6 +67,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity
+            android:name=".CrashActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
         <!-- The system's timer intents (Assistant's "set a timer for five
              minutes", "show my timers", "stop the timer"). Kept off MainActivity
              because SET_TIMER may ask for no UI at all — see TimerIntentActivity. -->

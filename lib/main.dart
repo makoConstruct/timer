@@ -38,6 +38,7 @@ import 'package:makos_timer/trainscape.dart'
     show TrainscapeLevelScreen, trainscapeName, unlockAllTrainscapeMenus;
 // import 'package:makos_timer/journeying_game.dart';
 import 'package:makos_timer/database.dart';
+import 'package:makos_timer/launch_errors.dart';
 import 'package:makos_timer/size_reporter.dart';
 import 'package:makos_timer/timer_intent.dart';
 import 'package:makos_timer/mobj.dart';
@@ -369,49 +370,67 @@ void warmTextSelection() {
 void main() async {
   // await deleteDatabase();
   WidgetsFlutterBinding.ensureInitialized();
+  catchLaunchErrors();
   SignalsObserver.instance = null;
-  final cornerRadiusWaiting = _loadCornerRadius().then((_) {});
+  // failing to get the corner radius or the refresh rate is worth reporting but shouldn't prevent the app from starting. — Opus 5.6
+  final cornerRadiusWaiting = _loadCornerRadius().then<void>(
+    (_) {},
+    onError: reportLaunchError,
+  );
   // warm the glass shader programs so the first ring can render as glass rather
   // than an unmasked child for a few frames.
   GlassLayer.precache();
   warmTextSelection();
-  await Future.wait([
-    // wait for the corner radius, but don't wait too long, we can render with a false one and update later if we have to
-    Future.any(<Future<void>>[
-      cornerRadiusWaiting,
-      Future<void>.delayed(const Duration(milliseconds: 200)),
-    ]),
-    FlutterRefreshRateControl().requestHighRefreshRate(),
-    initializeDatabase(),
-    Future(() async {
-      notificationResponseReceivePort = ReceivePort();
-      // tombstone: registerPortWithName doesn't work if there's already a port with that name, so when main died and then was reborn, this registration would fail. So you have to removePortWithMapping first.
-      IsolateNameServer.removePortNameMapping(mainNotificationPortName);
-      IsolateNameServer.registerPortWithName(
-        notificationResponseReceivePort!.sendPort,
-        mainNotificationPortName,
-      );
-      notificationResponseReceivePort!.listen((message) {
-        if (message == 'dismissAlarms') {
-          debugPrint("main message to dismissAlarms");
-          globalTimerHolm?.dismissAlarms();
-        } else if (message == 'ready') {
-          // The foreground task finished starting and registered its port; send
-          // it anything we buffered while it was coming up.
-          flushBufferedTaskMessages();
-        }
-      });
-      await PlatformNotifications.ensureChannel(
-        channelKey: completionChannelKey,
-        channelName: 'Timer Completion',
-        channelDescription: 'Notifications when timers complete',
-      );
-      // Dismissing or acting on a completion notification dismisses the alarm.
-      PlatformNotifications.setActionListener(_sendDismissAlarms);
-    }),
-    TimerIntents.listen(receiveTimerIntent),
-  ]);
-  runApp(const TimersApp());
+  try {
+    await Future.wait([
+      // wait for the corner radius, but don't wait too long, we can render with a false one and update later if we have to
+      Future.any(<Future<void>>[
+        cornerRadiusWaiting,
+        Future<void>.delayed(const Duration(milliseconds: 200)),
+      ]),
+      FlutterRefreshRateControl().requestHighRefreshRate().then<void>(
+        (_) {},
+        onError: (Object e, StackTrace st) {
+          // the plugin is deliberately missing on android 11, see MainActivity.kt — Opus 5.6
+          if (e is! MissingPluginException) reportLaunchError(e, st);
+        },
+      ),
+      initializeDatabase(),
+      Future(() async {
+        notificationResponseReceivePort = ReceivePort();
+        // tombstone: registerPortWithName doesn't work if there's already a port with that name, so when main died and then was reborn, this registration would fail. So you have to removePortWithMapping first.
+        IsolateNameServer.removePortNameMapping(mainNotificationPortName);
+        IsolateNameServer.registerPortWithName(
+          notificationResponseReceivePort!.sendPort,
+          mainNotificationPortName,
+        );
+        notificationResponseReceivePort!.listen((message) {
+          if (message == 'dismissAlarms') {
+            debugPrint("main message to dismissAlarms");
+            globalTimerHolm?.dismissAlarms();
+          } else if (message == 'ready') {
+            // The foreground task finished starting and registered its port; send
+            // it anything we buffered while it was coming up.
+            flushBufferedTaskMessages();
+          }
+        });
+        await PlatformNotifications.ensureChannel(
+          channelKey: completionChannelKey,
+          channelName: 'Timer Completion',
+          channelDescription: 'Notifications when timers complete',
+        );
+        // Dismissing or acting on a completion notification dismisses the alarm.
+        PlatformNotifications.setActionListener(_sendDismissAlarms);
+      }),
+      TimerIntents.listen(receiveTimerIntent),
+      // eager, and with a timeout, because otherwise anything that hung would leave the user on the splash screen with no error. — Opus 5.6
+    ], eagerError: true).timeout(const Duration(seconds: 30));
+  } catch (e, st) {
+    reportLaunchError(e, st);
+    runApp(const LaunchErrorGate());
+    return;
+  }
+  runApp(const LaunchErrorGate(child: TimersApp()));
 }
 
 /// Timer intents that haven't been acted on yet. A cold start from the intent is
