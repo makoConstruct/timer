@@ -3,7 +3,7 @@ description: "The most ergonomic timer app."
 publish_to: "none"
 license: "BSL-1.1(Apache-2.0, non-compete)"
 
-version: 0.1.0+3
+version: 0.1.0+4
 
 environment:
   sdk: ^3.13.0

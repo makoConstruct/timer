@@ -9777,7 +9777,7 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                         borderRadius: BorderRadius.circular(buttonCornerRadius),
                       ).cornerStyled,
                       child: Text(
-                        isOn ? 'granted' : 'request',
+                        isOn ? 'granted' : 'Grant permission',
                         style: theme.textTheme.titleMedium!.copyWith(
                           color: foregroundColorFor(theme, isOn),
                         ),
@@ -10105,8 +10105,8 @@ class _OnboardScreenState extends State<OnboardScreen> with EffectsMixin {
                 if (showsPermissions && !batteryOptimWasAlreadyGranted.value)
                   permissionSection(
                     key: batteryOptimKey,
-                    title: 'Give permission to run in background',
-                    minorText: 'Without this, android will sometimes kill the app even when timers are running.',
+                    title: "Prevent Android from killing the app.",
+                    minorText: "Android doesn't allow apps to run in the background without permission, as apps can potentially quietly waste battery from there. We don't waste it, though, we use effectively nothing, we are careful.",
                     granted: batteryOptimGranted,
                     onRequest: _requestBatteryOptimization,
                   ),
