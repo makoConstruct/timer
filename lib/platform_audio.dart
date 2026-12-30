@@ -71,19 +71,12 @@ class PlatformAudio {
     }
   }
 
-  static Future<void> playAudio(AudioInfo a) async {
+  static Future<Duration?> playAudio(AudioInfo a) async {
     try {
-      await _channel.invokeMethod('playAudio', {'uri': a.url});
+      final int? ms = await _channel.invokeMethod('playAudio', {'uri': a.url});
+      return ms == null ? null : Duration(milliseconds: ms);
     } on PlatformException catch (e) {
       throw Exception('Failed to play audio: ${e.message}');
-    }
-  }
-
-  static Future<void> playAudioLooping(AudioInfo a) async {
-    try {
-      await _channel.invokeMethod('playAudioLooping', {'uri': a.url});
-    } on PlatformException catch (e) {
-      throw Exception('Failed to play audio looping: ${e.message}');
     }
   }
 

@@ -341,6 +341,13 @@ class JukeBox {
   );
   AudioPlayer? _audioPlayer; // Only used on Linux
 
+  /// Seconds between the starts of successive repeats. Stays on the last one. — Opus 5.6
+  static const _alarmIntervals = [
+    3, 3, 3, 5, 8, 12, 12, 20, 30, 50, 100, 100, 100, 100, 200, 300,
+  ];
+  Timer? _alarmRepeatTimer;
+  int _alarmGeneration = 0;
+
   static JukeBox create() {
     final jukebox = JukeBox();
     if (platformIsDesktop()) {
@@ -349,12 +356,46 @@ class JukeBox {
     return jukebox;
   }
 
-  /// unfortunately the future doesn't represent the end of the audio playback, it actually represents the wait for the start. We should probably change that.
-  Future<void> playAudio(AudioInfo a) async {
+  Future<Duration?> playAlert(AudioInfo a) {
+    vibrateAlertOnce();
+    return playAudio(a);
+  }
+
+  void playAlertRepeating(AudioInfo a) {
+    cancelAlertRepeats();
+    final generation = _alarmGeneration;
+    Future<void> sound(int count) async {
+      Duration? length;
+      try {
+        length = await playAlert(a);
+      } catch (e) {
+        debugPrint("alarm sound failed: $e");
+      }
+      if (generation != _alarmGeneration) return;
+      final interval = Duration(
+        seconds: _alarmIntervals[min(count, _alarmIntervals.length - 1)],
+      );
+      _alarmRepeatTimer = Timer(
+        length != null && length > interval ? length : interval,
+        () => sound(count + 1),
+      );
+    }
+
+    sound(0);
+  }
+
+  void cancelAlertRepeats() {
+    _alarmGeneration++;
+    _alarmRepeatTimer?.cancel();
+    _alarmRepeatTimer = null;
+  }
+
+  /// the future represents the wait for the start of playback, not the end. It returns the length of the sound, or null if unknown. — Opus 5.6
+  Future<Duration?> playAudio(AudioInfo a) async {
     if (platformIsDesktop()) {
       // Use audioplayers on Linux
       if (a.url == null) {
-        return;
+        return null;
       }
 
       // Convert URI to appropriate Source
@@ -372,9 +413,10 @@ class JukeBox {
       }
 
       await _audioPlayer!.play(source);
+      return _audioPlayer!.getDuration();
     } else {
       // Use platform audio on other platforms
-      await PlatformAudio.playAudio(a);
+      return PlatformAudio.playAudio(a);
     }
   }
 
@@ -387,32 +429,11 @@ class JukeBox {
   }
 
   Future<void> stopAudio() async {
+    cancelAlertRepeats();
     if (platformIsDesktop()) {
       await _audioPlayer!.stop();
-      await _audioPlayer!.setReleaseMode(ReleaseMode.release);
     } else {
       await PlatformAudio.stopAudio();
-    }
-  }
-
-  Future<void> playAudioLooping(AudioInfo a) async {
-    if (platformIsDesktop()) {
-      if (a.url == null) {
-        return;
-      }
-      Source source;
-      if (a.url!.startsWith('asset://')) {
-        final assetPath = a.url!.replaceFirst('asset://assets/', '');
-        source = AssetSource(assetPath);
-      } else if (a.url!.startsWith('file://')) {
-        source = DeviceFileSource(a.url!.replaceFirst('file://', ''));
-      } else {
-        source = DeviceFileSource(a.url!);
-      }
-      await _audioPlayer!.setReleaseMode(ReleaseMode.loop);
-      await _audioPlayer!.play(source);
-    } else {
-      await PlatformAudio.playAudioLooping(a);
     }
   }
 

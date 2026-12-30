@@ -36,11 +36,8 @@ class PlatformAudioPlugin: NSObject, FlutterPlugin {
     case "getDefaultAudio":
       result(defaultAudio(for: args?["type"] as? String))
     case "playAudio":
-      play(uri: args?["uri"] as? String, looping: false)
-      result(nil)
-    case "playAudioLooping":
-      play(uri: args?["uri"] as? String, looping: true)
-      result(nil)
+      play(uri: args?["uri"] as? String)
+      result(player.map { Int($0.duration * 1000) })
     case "pauseAudio":
       player?.pause()
       result(nil)
@@ -86,13 +83,12 @@ class PlatformAudioPlugin: NSObject, FlutterPlugin {
     )
   }
 
-  private func play(uri: String?, looping: Bool) {
+  private func play(uri: String?) {
     player?.stop()
     player = nil
 
     guard let uri = uri else {
-      // 1005 is the system alarm sound. AudioServices ignores the looping
-      // request; a category default is a one-shot here. — Opus 5
+      // 1005 is the system alarm sound. — Opus 5
       AudioServicesPlaySystemSound(SystemSoundID(1005))
       return
     }
@@ -105,7 +101,6 @@ class PlatformAudioPlugin: NSObject, FlutterPlugin {
     activateSession()
     do {
       let p = try AVAudioPlayer(contentsOf: url)
-      p.numberOfLoops = looping ? -1 : 0
       p.prepareToPlay()
       p.play()
       player = p

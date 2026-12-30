@@ -85,11 +85,7 @@ class PlatformAudioPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Plu
             }
             "playAudio" -> {
                 val uri = call.argument<String>("uri")
-                playAudio(uri, result, looping = false)
-            }
-            "playAudioLooping" -> {
-                val uri = call.argument<String>("uri")
-                playAudio(uri, result, looping = true)
+                playAudio(uri, result)
             }
             "pauseAudio" -> {
                 pauseAudio()
@@ -275,7 +271,7 @@ class PlatformAudioPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Plu
         return audioList
     }
 
-    private fun playAudio(uriString: String?, result: Result, looping: Boolean = false) {
+    private fun playAudio(uriString: String?, result: Result) {
         try {
             stopAudio()  // Clean up previous player
 
@@ -332,18 +328,15 @@ class PlatformAudioPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Plu
                         setAudioStreamType(AudioManager.STREAM_ALARM)
                     }
 
-                    isLooping = looping
-
-                    if (!looping) {
-                        setOnCompletionListener {
-                            abandonAudioFocus()
-                        }
+                    setOnCompletionListener {
+                        abandonAudioFocus()
                     }
 
                     prepare()
                     start()
                 }
-                result.success(null)
+                // duration is -1 when unknown — Opus 5.6
+                result.success(mediaPlayer?.duration?.takeIf { it >= 0 })
             } else {
                 result.error("FOCUS_FAILED", "Failed to gain audio focus", null)
             }

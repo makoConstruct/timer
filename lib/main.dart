@@ -638,8 +638,6 @@ class TimerHolm {
       final d = tt.mobj?.peek();
       if (d != null && d.isGoingOff) {
         tt.mobj!.value = d.withChanges(isGoingOff: false);
-        tt.vibrationRepeatTimer?.cancel();
-        tt.vibrationRepeatTimer = null;
       }
     }
   }
@@ -693,8 +691,7 @@ class TimerHolm {
 
   void _timerStartAlarm(TimerTrack tt, Mobj<TimerData> mobj) {
     tt.startAlarmTimer = null;
-    vibrateAlertOnce();
-    jukeBox.playAudio(_audioForTimer(mobj.peek()!));
+    jukeBox.playAlert(_audioForTimer(mobj.peek()!));
   }
 
   void _timerGoesOff(TimerTrack tt, Mobj<TimerData> mobj) {
@@ -726,25 +723,19 @@ class TimerHolm {
       returnAndContinueParent(mobj);
       return;
     } else {
-      vibrateAlertOnce();
       final audio = _audioForTimer(d);
       final persistentAlarmMode =
           Mobj.getAlreadyLoaded(persistentAlarmModeID, BoolType()).value ??
           false;
       if (isBackgrounded.peek() && (d.persistentAlarm ?? persistentAlarmMode)) {
         // then it needs to send a notification and scream repeatedly until acknowledged
-        jukeBox.playAudioLooping(audio);
+        jukeBox.playAlertRepeating(audio);
         mobj.value = d
             .withRunningState(TimerData.completed)
             .withChanges(isGoingOff: true);
-        tt.vibrationRepeatTimer?.cancel();
-        tt.vibrationRepeatTimer = async.Timer.periodic(
-          const Duration(seconds: 8),
-          (_) => vibrateAlertOnce(),
-        );
         _sendCompletionNotification(tt);
       } else {
-        jukeBox.playAudio(audio);
+        jukeBox.playAlert(audio);
         mobj.value = d.withRunningState(TimerData.completed);
         // ios can't play audio from a suspended app, so a backgrounded
         // completion is only heard through the notification scheduled on the
@@ -951,6 +942,7 @@ class TimerHolm {
   }
 
   void dispose() {
+    jukeBox.cancelAlertRepeats();
     _backgroundedReaction();
     _newTimerReaction?.cancel();
     _newTimerReaction = null;
@@ -958,7 +950,6 @@ class TimerHolm {
     for (final tt in tracking.values) {
       tt.completionTimer?.cancel();
       tt.startAlarmTimer?.cancel();
-      tt.vibrationRepeatTimer?.cancel();
       tt.subscription?.call();
     }
     // Drop this holm's timers from the global active list (the subscriptions
@@ -996,7 +987,6 @@ class TimerTrack {
   Function()? subscription;
   async.Timer? completionTimer;
   async.Timer? startAlarmTimer;
-  async.Timer? vibrationRepeatTimer;
   Mobj<TimerData>? mobj;
 }
 
