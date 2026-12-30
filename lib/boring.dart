@@ -343,7 +343,27 @@ class JukeBox {
 
   /// Seconds between the starts of successive repeats. Stays on the last one. — Opus 5.6
   static const _alarmIntervals = [
-    3, 3, 3, 5, 8, 12, 12, 20, 30, 50, 100, 100, 100, 100, 200, 300,
+    3,
+    3,
+    3,
+    5,
+    8,
+    12,
+    12,
+    20,
+    30,
+    40,
+    40,
+    40,
+    40,
+    40,
+    120,
+    120,
+    120,
+    40,
+    20,
+    40,
+    120,
   ];
   Timer? _alarmRepeatTimer;
   int _alarmGeneration = 0;
